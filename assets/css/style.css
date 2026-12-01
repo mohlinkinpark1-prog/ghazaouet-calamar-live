@@ -159,6 +159,26 @@ em { font-style: italic; }
 .advice-item p { font-size: 13.5px; color: var(--muted); margin-top: 2px; }
 .column-card canvas { width: 100%; height: 380px; }
 
+/* ── Luminomètre ── */
+.spot-seg { margin-top: 14px; }
+.lumi { margin-top: 14px; }
+.lumi-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.lumi-head strong { font-family: var(--f-display); font-size: 18px; color: var(--strong); }
+.lumi-head span { font-size: 13px; color: var(--muted); }
+.lumi-bar { position: relative; height: 14px; border-radius: 99px; margin: 26px 0 30px;
+  background: linear-gradient(90deg, #02060a 0%, #0b1a3a 22%, #24407a 40%, #6d7fb0 52%, #e9a24a 70%, #ffe7a8 85%, #fffdf4 100%);
+  border: 1px solid var(--line-2); }
+.lumi-mark { position: absolute; top: 100%; transform: translateX(-50%); font-size: 10.5px; color: var(--muted); white-space: nowrap; padding-top: 5px; }
+.lumi-mark::before { content: ''; position: absolute; left: 50%; top: -5px; width: 1px; height: 5px; background: var(--muted-2); }
+.lumi-mark.first { transform: none; } .lumi-mark.first::before { left: 0; }
+.lumi-mark.last { transform: translateX(-100%); } .lumi-mark.last::before { left: auto; right: 0; }
+.lumi-mark.up { top: auto; bottom: 100%; padding: 0 0 5px; }
+.lumi-mark.up::before { top: auto; bottom: -5px; }
+.lumi-now { position: absolute; top: 50%; width: 20px; height: 20px; border-radius: 50%; transform: translate(-50%, -50%);
+  background: var(--gold); border: 3px solid var(--ink); box-shadow: 0 0 0 2px var(--gold), 0 0 14px var(--gold); }
+.lumi-now.is-lamp { background: #fff; box-shadow: 0 0 0 2px #fff, 0 0 18px #fff; }
+.lumi p { font-size: 13.5px; color: var(--text); }
+
 /* ── Graphique 24 h ── */
 #nightChart { width: 100%; height: 230px; }
 .chart-legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 12px; color: var(--muted); margin-top: 8px; }

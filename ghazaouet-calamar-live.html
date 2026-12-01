@@ -172,6 +172,26 @@ em { font-style: italic; }
 .advice-item p { font-size: 13.5px; color: var(--muted); margin-top: 2px; }
 .column-card canvas { width: 100%; height: 380px; }
 
+/* ── Luminomètre ── */
+.spot-seg { margin-top: 14px; }
+.lumi { margin-top: 14px; }
+.lumi-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.lumi-head strong { font-family: var(--f-display); font-size: 18px; color: var(--strong); }
+.lumi-head span { font-size: 13px; color: var(--muted); }
+.lumi-bar { position: relative; height: 14px; border-radius: 99px; margin: 26px 0 30px;
+  background: linear-gradient(90deg, #02060a 0%, #0b1a3a 22%, #24407a 40%, #6d7fb0 52%, #e9a24a 70%, #ffe7a8 85%, #fffdf4 100%);
+  border: 1px solid var(--line-2); }
+.lumi-mark { position: absolute; top: 100%; transform: translateX(-50%); font-size: 10.5px; color: var(--muted); white-space: nowrap; padding-top: 5px; }
+.lumi-mark::before { content: ''; position: absolute; left: 50%; top: -5px; width: 1px; height: 5px; background: var(--muted-2); }
+.lumi-mark.first { transform: none; } .lumi-mark.first::before { left: 0; }
+.lumi-mark.last { transform: translateX(-100%); } .lumi-mark.last::before { left: auto; right: 0; }
+.lumi-mark.up { top: auto; bottom: 100%; padding: 0 0 5px; }
+.lumi-mark.up::before { top: auto; bottom: -5px; }
+.lumi-now { position: absolute; top: 50%; width: 20px; height: 20px; border-radius: 50%; transform: translate(-50%, -50%);
+  background: var(--gold); border: 3px solid var(--ink); box-shadow: 0 0 0 2px var(--gold), 0 0 14px var(--gold); }
+.lumi-now.is-lamp { background: #fff; box-shadow: 0 0 0 2px #fff, 0 0 18px #fff; }
+.lumi p { font-size: 13.5px; color: var(--text); }
+
 /* ── Graphique 24 h ── */
 #nightChart { width: 100%; height: 230px; }
 .chart-legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 12px; color: var(--muted); margin-top: 8px; }
@@ -368,6 +388,11 @@ em { font-style: italic; }
         <div class="phase-badge" id="phaseBadge">—</div>
         <h3 class="phase-title" id="phaseTitle">—</h3>
         <p class="phase-text" id="phaseText">—</p>
+        <div class="seg spot-seg" id="spotMode" role="tablist" aria-label="Votre poste">
+          <button class="seg-btn is-active" data-spot="dark" role="tab">Je pêche dans le noir</button>
+          <button class="seg-btn" data-spot="lamp" role="tab">Sous une lampe</button>
+        </div>
+        <div class="lumi" id="lumi" aria-label="Échelle de lumière"></div>
         <div class="kv-grid" id="lightGrid"></div>
         <div class="advice">
           <div class="advice-item"><svg class="ic"><use href="#i-eye"/></svg><div><span class="lbl">Turlutte</span><strong id="jigTitle">—</strong><p id="jigText">—</p></div></div>
@@ -932,7 +957,7 @@ const PHASE_TXT = {
 };
 const LEVEL_TXT = { 'jour': 'Jour', 'crepuscule': 'Crépuscule', 'clair-de-lune': 'Clair de lune', 'penombre': 'Pénombre', 'nuit-noire': 'Nuit noire' };
 
-const state = { meteo: null, marine: null, lastUpdate: null, mode: 'now', selected: null, calCursor: null, hIdx: null, mIdx: null };
+const state = { spot: 'dark', meteo: null, marine: null, lastUpdate: null, mode: 'now', selected: null, calCursor: null, hIdx: null, mIdx: null };
 
 /* ─────────── Utilitaires (heure du port) ─────────── */
 const $ = (s, c = document) => c.querySelector(s);
@@ -1337,19 +1362,57 @@ function renderReco(c, now, dm) {
 
 /* ─────────── Section comportement ─────────── */
 function kv(label, val, sub = '') { return `<div class="kv"><span class="lbl">${label}</span><strong>${val}</strong>${sub ? `<small>${sub}</small>` : ''}</div>`; }
+/* ── Luminomètre : échelle log de 0,001 lx (nuit noire) à 100 000 lx (plein soleil) ── */
+const LUMI_MIN = -3, LUMI_MAX = 5;
+const lumiPos = lx => clamp((Math.log10(Math.max(lx, 1e-3)) - LUMI_MIN) / (LUMI_MAX - LUMI_MIN), 0, 1) * 100;
+const LUMI_MARKS = [
+  { lx: 0.002, t: 'Nuit sans lune' }, { lx: 0.25, t: 'Pleine lune', up: true },
+  { lx: 3, t: 'Fin du crépuscule' }, { lx: 400, t: 'Coucher', up: true }, { lx: 50000, t: 'Plein jour' },
+];
+const LAMP_LUX = 20; // ordre de grandeur sous un lampadaire de quai (estimation, non mesuré)
+function lumiCompare(lx) {
+  const full = 0.25;
+  if (lx < full / 1.5) { const k = Math.round(full / lx); return `${k} fois plus sombre qu’une nuit de pleine lune.`; }
+  if (lx <= full * 1.5) return 'Autant de lumière qu’une nuit de pleine lune.';
+  if (lx < 400) { const k = Math.round(lx / full); return `${k} fois plus clair qu’une nuit de pleine lune.`; }
+  return 'Lumière du jour : le calamar se tient près du fond.';
+}
+function renderLumi(c) {
+  const lamp = state.spot === 'lamp';
+  const lx = lamp ? Math.max(c.lux, LAMP_LUX) : c.lux;
+  const title = lamp ? 'Sous la lampe' : { 'nuit-noire': 'Nuit noire', 'penombre': 'Pénombre', 'clair-de-lune': 'Clair de lune', 'crepuscule': 'Crépuscule', 'jour': 'Jour' }[c.level];
+  const what = lamp ? 'Votre lampe éclaire la surface bien plus que le ciel'
+    : `${lightSource(c).replace(/^./, m => m.toUpperCase())}`;
+  $('#lumi').innerHTML = `<div class="lumi-head"><strong>${title}</strong><span>${what}</span></div>
+    <div class="lumi-bar">
+      ${LUMI_MARKS.map((m, i) => `<span class="lumi-mark ${m.up ? 'up' : ''} ${i === 0 ? 'first' : ''} ${i === LUMI_MARKS.length - 1 ? 'last' : ''}" style="left:${lumiPos(m.lx)}%">${m.t}</span>`).join('')}
+      <i class="lumi-now ${lamp ? 'is-lamp' : ''}" style="left:${lumiPos(lx)}%" title="${fmtLux(lx)}"></i>
+    </div>
+    <p>${lamp
+      ? 'Sous une lampe, le plancton et les petits poissons montent dans le cône de lumière ; le calamar chasse <strong>en bordure, côté ombre</strong>, entre la surface et 10 m. Pêchez la limite lumière/ombre, pas le centre.'
+      : `${lumiCompare(c.lux)} <span class="note">(${fmtLux(c.lux)}, calculé à partir du soleil, de la lune et des nuages réels — lampes du port non comprises)</span>`}</p>`;
+}
 function renderSquid(c) {
+  const lampOn = state.spot === 'lamp' && c.behavior !== 'jour';
+  if (lampOn) c = { ...c, adviceLevel: 'lampe' };
   const ph = PHASE_TXT[c.behavior];
+  renderLumi(c);
   $('#phaseBadge').textContent = ph.badge + ' · ' + LEVEL_TXT[c.level];
   $('#phaseTitle').textContent = ph.title;
   $('#phaseText').textContent = ph.text;
-  const depth = estimatedDepth(c);
+  const depth = lampOn ? { z: 5, label: '0–10 m', sub: 'bordure du cône de lumière', band: [0, 10] } : estimatedDepth(c);
   $('#lightGrid').innerHTML = [
-    kv('Lumière surface', fmtLux(c.lux), `${LEVEL_TXT[c.level]} · ${lightSource(c)} · calculée`),
     kv('Profondeur probable', depth.label, depth.sub),
     kv('Soleil', `${Math.round(c.sunAlt)}°`, c.sunAlt > 0 ? 'au-dessus de l’horizon' : 'sous l’horizon'),
+    kv('Nuages', c.cloud != null ? `${Math.round(c.cloud)} %` : '—', c.cloud == null ? 'non disponible' : c.cloud >= 60 ? 'assombrit la nuit' : c.cloud >= 25 ? 'voile partiel' : 'ciel dégagé'),
     kv('Lune', c.moonAlt > 0 ? `${Math.round(c.moonAlt)}° de hauteur` : 'sous l’horizon', c.moonAlt > 0 ? `${Math.round(c.phase.illum * 100)} % éclairée` : `lever ${fmtTime(nextMoonrise(c.t))} · ${Math.round(c.phase.illum * 100)} % éclairée`),
   ].join('');
-  const jig = E.jigAdvice(c.adviceLevel), tech = E.techniqueAdvice({ ...c, level: c.adviceLevel });
+  const jig = lampOn
+    ? { title: 'Claire et reflets', text: 'Sous la lampe la turlutte est visible : teintes claires ou naturelles, et jouez dans la zone d’ombre juste à côté du cône.' }
+    : E.jigAdvice(c.adviceLevel);
+  const tech = lampOn
+    ? { title: 'Pêche à la lampe', text: 'Lancez au-delà du cône et ramenez à travers la limite lumière/ombre. Laissez couler 2–3 s à la bordure : c’est là que le calamar attaque.' }
+    : E.techniqueAdvice({ ...c, level: c.adviceLevel });
   $('#jigTitle').textContent = jig.title; $('#jigText').textContent = jig.text;
   $('#techTitle').textContent = tech.title; $('#techText').textContent = tech.text;
   const cur = state.wx?.current, mc = state.sea?.current;
@@ -1370,6 +1433,8 @@ function estimatedDepth(c) {
   return { z, label: z < 3 ? '0–8 m' : `${lo}–${hi} m`, sub: z < 3 ? 'haut dans la colonne' : 'couche de pénombre', band: z < 3 ? [0, 8] : [lo, hi] };
 }
 function drawColumn(c, depth) {
+  const lamp = c.adviceLevel === 'lampe';
+  const surfLux = lamp ? Math.max(c.lux, LAMP_LUX) : c.lux;
   const cv = $('#column'); if (!cv) return;
   const dpr = window.devicePixelRatio || 1;
   const W = Math.max(260, cv.clientWidth || 320), H = 380;
@@ -1380,7 +1445,7 @@ function drawColumn(c, depth) {
   // lumière dans l'eau : E(z) = E0·exp(−0,10 z)
   for (let y = top; y < bot; y += 2) {
     const z = (y - top) / (bot - top) * maxZ;
-    const lz = c.lux * Math.exp(-0.10 * z);
+    const lz = surfLux * Math.exp(-0.10 * z);
     const q = clamp((Math.log10(Math.max(lz, 1e-5)) + 5) / 9.5, 0, 1);
     const g = Math.round(14 + q * 150), b = Math.round(30 + q * 170);
     ctx.fillStyle = `rgb(${Math.round(6 + q * 70)},${g},${b})`;
@@ -1414,8 +1479,10 @@ function drawColumn(c, depth) {
   ctx.restore(); ctx.globalAlpha = 1;
   // légende lumière
   ctx.fillStyle = css('--strong'); ctx.textAlign = 'left'; ctx.font = '600 11px Instrument Sans, sans-serif';
-  ctx.fillText(`Surface : ${fmtLux(c.lux)}`, L + 4, 12);
-  $('#columnNote').innerHTML = c.behavior === 'jour'
+  ctx.fillText(lamp ? 'Surface : sous la lampe (≈ 20 lx, estimation)' : `Surface : ${fmtLux(c.lux)} (calculé)`, L + 4, 12);
+  $('#columnNote').innerHTML = lamp
+    ? 'Sous une lampe, la colonne d’eau est éclairée localement : le calamar se tient en bordure du cône, près de la surface. Le niveau de 20 lx est un ordre de grandeur pour un lampadaire de quai, pas une mesure.'
+    : c.behavior === 'jour'
     ? 'Le jour, le calamar reste près du fond sur ses zones de ponte : la colonne d’eau n’est pas le bon repère.'
     : `Profondeur où la lumière tombe à 0,01 lx (eau côtière, atténuation 0,10 m⁻¹). Les proies suivent ce seuil, le calamar suit ses proies. <strong>Modèle illustratif</strong> : la lampe du port ou de la barque change tout localement.`;
 }
@@ -1695,6 +1762,16 @@ function init() {
     $$('#meterMode .seg-btn').forEach(x => x.classList.toggle('is-active', x === b));
     renderAll();
   }));
+  try { state.spot = localStorage.getItem('gcl-spot') || 'dark'; } catch { /* privé */ }
+  $$('#spotMode .seg-btn').forEach(b => {
+    b.classList.toggle('is-active', b.dataset.spot === state.spot);
+    b.addEventListener('click', () => {
+      state.spot = b.dataset.spot;
+      try { localStorage.setItem('gcl-spot', state.spot); } catch { /* privé */ }
+      $$('#spotMode .seg-btn').forEach(x => x.classList.toggle('is-active', x === b));
+      renderAll();
+    });
+  });
   $('#calPrev').addEventListener('click', () => { const c = state.calCursor; state.calCursor = c.m ? { y: c.y, m: c.m - 1 } : { y: c.y - 1, m: 11 }; renderCalendar(new Date(), dailyMap()); });
   $('#calNext').addEventListener('click', () => { const c = state.calCursor; state.calCursor = c.m < 11 ? { y: c.y, m: c.m + 1 } : { y: c.y + 1, m: 0 }; renderCalendar(new Date(), dailyMap()); });
   bindNav();
