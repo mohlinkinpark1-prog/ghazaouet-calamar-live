@@ -1,10 +1,10 @@
 /* ============================================================
-   INDICE CALAMAR v3 — Module astronomique pur
+   GHAZAOUET CALAMAR LIVE v4 — Module astronomique pur
    Phases, élongation, âge lunaire (Newton–Raphson), levers/couchers,
-   culminations et périodes solunaires.
-   Précision visée : ~0,3° sur la longitude lunaire → < 5 min sur les
-   levers/couchers ; âge lunaire exact par solveur. Approximatif.
-   Aucun accès DOM/réseau/horloge courante.
+   culminations, périodes solunaires. Algorithmes type Meeus (approchés,
+   ~0,3° sur la longitude lunaire → < 5 min sur levers/couchers).
+   Les bornes de journée sont celles de Ghazaouet (UTC+1 fixe, pas d'heure
+   d'été en Algérie) — JAMAIS celles du fuseau de l'appareil.
    ============================================================ */
 'use strict';
 
@@ -15,19 +15,9 @@
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
   const SYNODIC = 29.530588853;
   const jdFromDate = date => date.getTime() / 86400000 + 2440587.5;
-
-  const signedElong = date => {
-    const s = sunCoords(date), m = moonCoords(date);
-    return ((m.lambda - s.lambda + 540) % 360) - 180;
-  };
-
-  const ELONG_RATE = 360 / SYNODIC;
-  function moonAgePrecise(date) {
-    let t = date.getTime();
-    for (let i = 0; i < 10; i++) t -= (signedElong(new Date(t)) / ELONG_RATE) * 86400000;
-    let age = (date.getTime() - t) / 86400000;
-    return ((age % SYNODIC) + SYNODIC) % SYNODIC;
-  }
+  const SITE_OFFSET_MS = 3600e3;
+  const siteDayStart = date => new Date(
+    Math.floor((date.getTime() + SITE_OFFSET_MS) / 86400e3) * 86400e3 - SITE_OFFSET_MS);
 
   function sunCoords(date) {
     const T = (jdFromDate(date) - 2451545.0) / 36525;
@@ -67,6 +57,19 @@
     return { lambda: lon, beta: 5.128 * Math.sin(F) };
   }
 
+  const signedElong = date => {
+    const s = sunCoords(date), m = moonCoords(date);
+    return ((m.lambda - s.lambda + 540) % 360) - 180;
+  };
+
+  const ELONG_RATE = 360 / SYNODIC;
+  function moonAgePrecise(date) {
+    let t = date.getTime();
+    for (let i = 0; i < 10; i++) t -= (signedElong(new Date(t)) / ELONG_RATE) * 86400000;
+    const age = (date.getTime() - t) / 86400000;
+    return ((age % SYNODIC) + SYNODIC) % SYNODIC;
+  }
+
   const OBL = 23.4392911 * RAD;
   function eclToEqu(lambdaDeg, betaDeg) {
     const lam = lambdaDeg * RAD, bet = betaDeg * RAD;
@@ -74,7 +77,6 @@
     const dec = Math.asin(Math.sin(bet) * Math.cos(OBL) + Math.cos(bet) * Math.sin(OBL) * Math.sin(lam));
     return { ra: norm360(ra * DEG), dec: dec * DEG };
   }
-
   const gmst = date => norm360(280.46061837 + 360.98564736629 * (jdFromDate(date) - 2451545.0));
 
   function altAz(date, latDeg, lonDeg, lambdaDeg, betaDeg) {
@@ -85,31 +87,23 @@
     const az = norm360(Math.atan2(Math.sin(H), Math.cos(H) * Math.sin(phi) - Math.tan(decR) * Math.cos(phi)) * DEG + 180);
     return { alt: alt * DEG, az, ra, dec };
   }
-
-  const moonAlt = (date, lat, lon) => altAz(date, lat, lon, moonCoords(date).lambda, moonCoords(date).beta).alt;
+  const moonAlt = (date, lat, lon) => { const m = moonCoords(date); return altAz(date, lat, lon, m.lambda, m.beta).alt; };
   const sunAlt = (date, lat, lon) => altAz(date, lat, lon, sunCoords(date).lambda, 0).alt;
 
   const H0_SUN = -0.833;
   const H0_MOON = -0.125;
 
   function dayCrossings(date, lat, lon, altFn, h0) {
-    const start = new Date(date); start.setHours(0, 0, 0, 0);
-    const end = new Date(start); end.setDate(end.getDate() + 1);
-    const tStart = start.getTime(), tEnd = end.getTime();
+    const tStart = siteDayStart(date).getTime(), tEnd = tStart + 86400e3;
     const step = 5 * 60 * 1000, pad = 10 * 3600 * 1000;
     const samples = [];
-    for (let t = tStart - pad; t <= tEnd + pad; t += step) {
-      samples.push({ t, alt: altFn(new Date(t), lat, lon) });
-    }
+    for (let t = tStart - pad; t <= tEnd + pad; t += step) samples.push({ t, alt: altFn(new Date(t), lat, lon) });
     const events = [], extrema = [];
     for (let i = 1; i < samples.length; i++) {
       const a = samples[i - 1], b = samples[i];
       if ((a.alt - h0) * (b.alt - h0) <= 0 && a.alt !== b.alt) {
-        const frac = (h0 - a.alt) / (b.alt - a.alt);
-        const crossT = a.t + frac * (b.t - a.t);
-        if (crossT >= tStart && crossT < tEnd) {
-          events.push({ time: new Date(crossT), dir: a.alt < b.alt ? 'rise' : 'set' });
-        }
+        const crossT = a.t + ((h0 - a.alt) / (b.alt - a.alt)) * (b.t - a.t);
+        if (crossT >= tStart && crossT < tEnd) events.push({ time: new Date(crossT), dir: a.alt < b.alt ? 'rise' : 'set' });
       }
     }
     for (let i = 1; i < samples.length - 1; i++) {
@@ -128,7 +122,6 @@
       lo: loE ? loE.alt : 90,
     };
   }
-
   const moonDay = (date, lat, lon) => dayCrossings(date, lat, lon, moonAlt, H0_MOON);
   const sunDay = (date, lat, lon) => dayCrossings(date, lat, lon, sunAlt, H0_SUN);
 
@@ -141,10 +134,7 @@
     const idx = Math.floor(((age / SYNODIC) * 8) + 0.5) % 8;
     const names = ['Nouvelle lune', 'Premier croissant', 'Premier quartier', 'Gibbeuse croissante',
       'Pleine lune', 'Gibbeuse décroissante', 'Dernier quartier', 'Dernier croissant'];
-    return {
-      age, illum, elong: psi * DEG, idx, name: names[idx],
-      waxing: age < SYNODIC / 2, phaseAngle: psi,
-    };
+    return { age, illum, elong: psi * DEG, idx, name: names[idx], waxing: age < SYNODIC / 2, phaseAngle: psi };
   }
 
   function nextSyzygy(date) {
@@ -167,35 +157,27 @@
     return { label: 'Nouvelle lune', days: SYNODIC / 2, time: null };
   }
 
+  /* Périodes solunaires (Knight 1926) — hypothèse NON validée, affichée pour
+     information uniquement dans la v4 (hors score). */
   function solunarPeriods(date, lat, lon) {
     const transits = [];
     for (const off of [-1, 0, 1]) {
-      const d = new Date(date); d.setDate(d.getDate() + off);
-      const m = moonDay(d, lat, lon);
-      transits.push({ time: m.maxAlt, kind: 'major' });
-      transits.push({ time: m.minAlt, kind: 'major' });
+      const m = moonDay(new Date(date.getTime() + off * 86400e3), lat, lon);
+      transits.push({ time: m.maxAlt }, { time: m.minAlt });
     }
     transits.sort((a, b) => a.time - b.time);
     const periods = [];
     for (let i = 0; i < transits.length - 1; i++) {
-      const a = transits[i].time.getTime(), b = transits[i + 1].time.getTime();
-      const mid = new Date((a + b) / 2);
-      periods.push({ type: 'minor', center: mid,
-        start: new Date(mid.getTime() - 45 * 60000), end: new Date(mid.getTime() + 45 * 60000) });
+      const mid = new Date((transits[i].time.getTime() + transits[i + 1].time.getTime()) / 2);
+      periods.push({ type: 'minor', center: mid, start: new Date(mid.getTime() - 45 * 60000), end: new Date(mid.getTime() + 45 * 60000) });
     }
     for (const t of transits) {
-      const half = 55 * 60000;
-      periods.push({ type: 'major', center: t.time,
-        start: new Date(t.time.getTime() - half), end: new Date(t.time.getTime() + half) });
+      periods.push({ type: 'major', center: t.time, start: new Date(t.time.getTime() - 55 * 60000), end: new Date(t.time.getTime() + 55 * 60000) });
     }
-    const dayStart = new Date(date); dayStart.setHours(0, 0, 0, 0);
-    const dayEnd = new Date(dayStart); dayEnd.setDate(dayEnd.getDate() + 1);
-    return periods
-      .filter(p => p.end > dayStart && p.start < dayEnd)
-      .sort((a, b) => a.center - b.center);
+    const dayStart = siteDayStart(date), dayEnd = new Date(dayStart.getTime() + 86400e3);
+    return periods.filter(p => p.end > dayStart && p.start < dayEnd).sort((a, b) => a.center - b.center);
   }
 
-  /* Indice solunaire général du jour (%) — descriptif, non validé scientifiquement. */
   function solunarRating(date) {
     const s = sunCoords(date), m = moonCoords(date);
     const cosPsi = Math.cos(m.beta * RAD) * Math.cos((m.lambda - s.lambda) * RAD);
@@ -204,11 +186,10 @@
   }
 
   const Astro = {
-    jdFromDate, norm360, clamp, SYNODIC,
+    jdFromDate, norm360, clamp, SYNODIC, SITE_OFFSET_MS, siteDayStart,
     sunCoords, moonCoords, altAz, moonAlt, sunAlt, signedElong, moonAgePrecise,
     moonDay, sunDay, phaseInfo, nextSyzygy, solunarPeriods, solunarRating,
   };
-
   if (global) global.Astro = Astro;
   if (typeof module !== 'undefined' && module.exports) module.exports = Astro;
 })(typeof globalThis !== 'undefined' ? globalThis : (typeof window !== 'undefined' ? window : null));

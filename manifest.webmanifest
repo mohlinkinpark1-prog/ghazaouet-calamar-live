@@ -1,12 +1,12 @@
 {
   "name": "Ghazaouet Calamar Live",
   "short_name": "Calamar Live",
-  "description": "Les meilleurs jours et heures pour pêcher le calamar au port de Ghazaouet (Tlemcen, Algérie) : lune, périodes solunaires, météo et état de la mer en direct.",
+  "description": "Indice Calamar v4 au port de Ghazaouet : score en direct, lumière nocturne, comportement de Loligo vulgaris, prévisions 14 soirs.",
   "lang": "fr",
   "start_url": "./index.html",
   "display": "standalone",
-  "background_color": "#050e1a",
-  "theme_color": "#050e1a",
+  "background_color": "#060E13",
+  "theme_color": "#060E13",
   "icons": [
     { "src": "assets/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
     { "src": "assets/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }

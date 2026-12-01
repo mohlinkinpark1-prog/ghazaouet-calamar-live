@@ -1,33 +1,20 @@
 <!DOCTYPE html>
-<html lang="fr" data-theme="azur">
+<html lang="fr" data-theme="nuit">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>Ghazaouet Calamar Live — Meilleures heures pour pêcher le calamar à Ghazaouet</title>
-<meta name="description" content="Indice Calamar live à Ghazaouet (Tlemcen, Algérie) : lune, solunaire, mer et pression calculés à partir des études scientifiques sur Loligo vulgaris. Données Open-Meteo en direct.">
-<meta name="theme-color" content="#050E13">
-<meta name="author" content="Ghazaouet Calamar Live">
-<link rel="icon" href="assets/icon.svg?v=20261119a" type="image/svg+xml">
+<title>Ghazaouet Calamar Live v4 — Indice Calamar, science et comportement</title>
+<meta name="description" content="Pêche au calamar (Loligo vulgaris) au port de Ghazaouet : Indice Calamar v4 en direct, lumière nocturne, profondeur probable, comportement, prévisions 14 jours. Données Open-Meteo, sources scientifiques vérifiées.">
+<meta name="theme-color" content="#060E13">
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/style.css?v=20261119a">
+<link rel="stylesheet" href="assets/css/style.css?v=4.0.0">
 </head>
 <body>
-
-<a class="skip-link" href="#s-dashboard">Aller au contenu</a>
-
-<!-- ═══════════ SPLASH — logo animé, 3 secondes ═══════════ -->
-<div class="splash" id="splash" aria-hidden="true">
-  <div class="splash-glow"></div>
-  <img class="splash-logo" src="assets/icon.svg?v=20261119a" alt="" width="112" height="112">
-  <div class="splash-name">Ghazaouet <strong>Calamar Live</strong></div>
-  <div class="splash-tag">La science de la pêche, en direct du port</div>
-  <div class="splash-bar"><i></i></div>
-</div>
-
-<!-- ═══════════ SPRITE D'ICÔNES ═══════════ -->
+<a class="skip-link" href="#s-now">Aller au contenu</a>
 <svg class="sprite" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
   <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M19.1 4.9 17 7M7 17l-2.1 2.1"/></symbol>
   <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M6.8 18.5a4.3 4.3 0 0 1 .4-8.58 5.3 5.3 0 0 1 10.3 1.2 3.6 3.6 0 0 1 .4 7.38H6.8z"/></symbol>
@@ -53,249 +40,168 @@
   <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21.5s7-6 7-11.4A7 7 0 1 0 5 10.1c0 5.4 7 11.4 7 11.4z"/><circle cx="12" cy="10" r="2.6"/></symbol>
   <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 2.5 20 6v6c0 5-3.4 8.2-8 9.5C7.4 20.2 4 17 4 12V6l8-3.5z"/><path d="m9 12 2 2 4-4"/></symbol>
   <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-depth" viewBox="0 0 24 24"><path d="M12 3v18M8 17l4 4 4-4"/><path d="M3 6h5M16 6h5M3 10h3M18 10h3"/></symbol>
+  <symbol id="i-fish" viewBox="0 0 24 24"><path d="M3 12c3-4.5 8-5.5 12-3l4-3v12l-4-3c-4 2.5-9 1.5-12-3z"/><circle cx="8" cy="11.2" r=".8"/></symbol>
+  <symbol id="i-lab" viewBox="0 0 24 24"><path d="M9 3h6M10 3v6L4.5 19a1.5 1.5 0 0 0 1.3 2h12.4a1.5 1.5 0 0 0 1.3-2L14 9V3"/><path d="M7.5 14h9"/></symbol>
+  <symbol id="i-bulb" viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.4 1.1 2.2h5c0-.8.4-1.6 1.1-2.2A6 6 0 0 0 12 3z"/></symbol>
 </svg>
 
-<!-- ═══════════ TOPBAR ═══════════ -->
 <header class="topbar">
-  <button class="icon-btn" id="btnMenu" aria-label="Réglages"><svg class="ic"><use href="#i-settings"/></svg></button>
   <div class="brand">
-    <svg class="ic brand-anchor"><use href="#i-anchor"/></svg>
-    <div><strong>Port de Ghazaouet</strong><span>Tlemcen · Algérie · données en direct</span></div>
+    <img src="assets/icon.svg" alt="" width="34" height="34">
+    <div><strong>Calamar Live</strong><span>Port de Ghazaouet · الغزوات</span></div>
   </div>
-  <div class="live-pill"><span class="live-dot"></span>DIRECT<span class="live-sep">·</span><span id="lastUpdate" aria-live="polite">MAJ --:--</span></div>
+  <div class="live-pill" title="Heure du port (UTC+1)"><span class="live-dot"></span><span id="clock">--:--</span><span class="live-sep">·</span><span id="lastUpdate">MAJ --:--</span></div>
+  <button class="icon-btn" id="btnTheme" aria-label="Changer de thème"><svg class="ic"><use href="#i-sun"/></svg></button>
   <button class="icon-btn" id="btnRefresh" aria-label="Actualiser"><svg class="ic"><use href="#i-refresh"/></svg></button>
 </header>
 
-<!-- ═══════════ FEUILLE RÉGLAGES ═══════════ -->
-<div class="overlay" id="sidebarOverlay"></div>
-<aside class="sheet" id="sidebar" aria-label="Réglages">
-  <div class="sheet-grab"></div>
-  <div class="sheet-head">
-    <img class="sheet-logo" src="assets/icon.svg?v=20261119a" alt="" width="44" height="44">
-    <div><h2>Réglages</h2><p>الغزوات · Tlemcen · Algérie</p></div>
-    <button class="icon-btn sheet-close" id="btnClose" aria-label="Fermer"><svg class="ic"><use href="#i-x"/></svg></button>
-  </div>
-  <div class="sheet-block">
-    <div class="tp-head"><span class="tp-label">Heure locale — port</span></div>
-    <div class="side-clock" id="sideClock">--:--:--</div>
-    <div class="side-date" id="sideDate">—</div>
-    <div class="side-clock-meta"><span class="chip chip-sea">UTC+1 · Africa/Algiers</span><span class="chip chip-ghost">35.096°N · 1.860°W</span></div>
-  </div>
-  <div class="sheet-block">
-    <div class="tp-head"><span class="tp-label">Thème</span><span class="tp-name" id="tpName">Mer Azur</span></div>
-    <div class="tp-row" id="themePicker">
-      <button class="tp-btn" data-theme-set="azur" aria-label="Mer Azur"><i style="background:linear-gradient(135deg,#48E3C6 50%,#FFB629 50%)"></i></button>
-      <button class="tp-btn" data-theme-set="abyssal" aria-label="Abyssal"><i style="background:linear-gradient(135deg,#34c6dd 50%,#f0b429 50%)"></i></button>
-      <button class="tp-btn" data-theme-set="clair" aria-label="Jour Mer"><i style="background:linear-gradient(135deg,#7fbfd0 50%,#e8a020 50%)"></i></button>
-      <button class="tp-btn" data-theme-set="nuit" aria-label="Nuit Noire"><i style="background:linear-gradient(135deg,#17171c 50%,#f6c33c 50%)"></i></button>
-      <button class="tp-btn" data-theme-set="phare" aria-label="Phare Bleu"><i style="background:linear-gradient(135deg,#3fc9ff 50%,#f0b429 50%)"></i></button>
-      <button class="tp-btn" data-theme-set="terre" aria-label="Terre & Sel"><i style="background:linear-gradient(135deg,#7fc5a6 50%,#e0955a 50%)"></i></button>
-    </div>
-  </div>
-  <div class="sheet-block">
-    <div class="set-row"><span class="tp-label">Vent</span><div class="seg"><button class="seg-btn is-active" data-unit-wind="kmh">km/h</button><button class="seg-btn" data-unit-wind="kts">nœuds</button></div></div>
-    <div class="set-row"><span class="tp-label">Température</span><div class="seg"><button class="seg-btn is-active" data-unit-temp="c">°C</button><button class="seg-btn" data-unit-temp="f">°F</button></div></div>
-  </div>
-  <div class="sheet-block sheet-actions">
-    <button class="btn-gold" id="btnRefresh2"><svg class="ic"><use href="#i-refresh"/></svg> Actualiser les données</button>
-    <button class="btn-ghost" id="btnPrint">Imprimer la fiche du jour</button>
-  </div>
-  <p class="sheet-foot">Indice Calamar v3 — outil d'aide à la décision. La mer reste imprévisible ; naviguez avec prudence.</p>
-</aside>
-
 <main class="story">
-  <h1 class="sr-only">Ghazaouet Calamar Live — indice de pêche au calamar à Ghazaouet</h1>
-  <!-- ═══════════ 1 · AUJOURD'HUI ═══════════ -->
-  <section class="sec" id="s-dashboard" data-sec="dashboard">
-    <header class="sec-head">
-      <div><span class="card-kicker" id="gaugeKicker">Indice Calamar™</span><h2 class="sec-title">Aujourd'hui au port</h2></div>
-      <span class="chip chip-ghost" id="todayChip">—</span>
-    </header>
+  <h1 class="sr-only">Ghazaouet Calamar Live — Indice Calamar v4</h1>
 
-    <article class="card pad hero">
-      <div class="hero-grid">
-        <div class="gauge-wrap">
-          <canvas id="gaugeCanvas" width="300" height="212" role="img" aria-label="Jauge de l'indice calamar"></canvas>
-          <div class="gauge-center"><span class="gauge-value" id="gaugeValue">—</span><span class="gauge-max">/ 100</span></div>
+  <!-- ═══════════ 1 · MAINTENANT — SCOREMÈTRE ═══════════ -->
+  <section class="sec" id="s-now">
+    <div class="sec-head"><span class="kicker">Indice Calamar v4</span><h2 id="nowTitle">Maintenant au port</h2><p class="sec-sub" id="todayChip">—</p></div>
+
+    <div class="alert alert-info is-hidden" id="dataStatus" role="status"><svg class="ic"><use href="#i-info"/></svg><span id="dataStatusText"></span></div>
+    <div class="alert is-hidden" id="safety" role="alert"><svg class="ic"><use href="#i-alert"/></svg><span id="safetyText"></span></div>
+
+    <div class="grid-2">
+      <article class="card meter-card">
+        <div class="seg" id="meterMode" role="tablist" aria-label="Instant évalué">
+          <button class="seg-btn is-active" data-mode="now" role="tab">Maintenant</button>
+          <button class="seg-btn" data-mode="tonight" role="tab">Ce soir · coucher</button>
         </div>
-        <div class="hero-side">
-          <span class="rating-pill" id="ratingPill" data-level="low">—</span>
-          <div class="best-window">
-            <svg class="ic"><use href="#i-clock"/></svg>
-            <div><span class="card-kicker">Fenêtre optimale</span><strong id="bestWindow">—</strong><small id="bestWindowMeta">—</small></div>
+        <div class="meter-wrap">
+          <canvas id="meter" width="340" height="268" aria-hidden="true"></canvas>
+          <div class="meter-center">
+            <div class="meter-value"><span id="meterValue">--</span><small>/100</small></div>
+            <div class="rating" id="meterLabel" data-level="good">—</div>
+            <div class="meter-at" id="meterAt">—</div>
           </div>
         </div>
-      </div>
-      <div class="season-banner"><svg class="ic"><use href="#i-cal"/></svg><span id="seasonBanner">Saison : période connue — non notée dans l'indice.</span></div>
-      <div class="factor-block">
-        <div class="factor-head"><span class="card-kicker">Les 4 facteurs</span><span class="factor-total">lune 40 · solunaire 25 · mer 25 · pression 10</span></div>
-        <ul class="factor-list" id="factorList"></ul>
-      </div>
-      <div class="card-foot"><span>Indice composite : lune 40 · solunaire 25 · mer 25 · pression 10.</span><a href="#s-methode" class="link-btn">Comment c'est calculé ? →</a></div>
-    </article>
-
-    <div class="storm-alert is-hidden" id="stormAlert"><svg class="ic"><use href="#i-alert"/></svg><span id="stormAlertText"></span></div>
-
-    <article class="card pad">
-      <header class="card-head"><div><span class="card-kicker">Recommandation live</span><h3 class="card-title">Le plan de pêche</h3></div><svg class="ic ic-gold"><use href="#i-squid"/></svg></header>
-      <ul class="reco-list" id="recoList"></ul>
-    </article>
-
-    <div class="duo">
-      <article class="card pad wx-card">
-        <header class="card-head"><div><span class="card-kicker">Météo — maintenant</span><h3 class="card-title" id="wxDesc">—</h3></div><svg class="ic" id="wxIcon"><use href="#i-cloud"/></svg></header>
-        <div class="wx-temp"><strong id="wxTemp">—</strong><span>°C</span><small id="wxFeels">—</small></div>
-        <div class="wx-grid" id="wxGrid"></div>
+        <ul class="legend" id="meterLegend"></ul>
       </article>
-      <article class="card pad sea-card">
-        <header class="card-head"><div><span class="card-kicker">État de la mer</span><h3 class="card-title">Vagues &amp; eau</h3></div><svg class="ic"><use href="#i-waves"/></svg></header>
-        <div class="sea-main"><strong id="waveHeight">—</strong><span>m de vagues</span></div>
-        <div class="wave-bar"><i id="waveBar"></i></div>
-        <div class="sea-detail" id="seaDetail">—</div>
-        <div class="sst-row"><svg class="ic"><use href="#i-thermo"/></svg><span>Température de l'eau</span><strong id="sstValue">—</strong><span class="chip chip-sea" id="sstVerdict">—</span></div>
-        <p class="note" id="seaNote">—</p>
+
+      <article class="card">
+        <h3 class="card-title"><svg class="ic"><use href="#i-squid"/></svg>Lecture d’expert</h3>
+        <p class="verdict" id="verdict">Chargement des données en direct…</p>
+        <div class="tonight">
+          <div><span class="lbl">Créneau roi ce soir</span><strong id="tonightWin">—</strong><small id="tonightMeta">—</small></div>
+          <div><span class="lbl">Score au créneau</span><strong id="tonightScore">—</strong><small id="tonightRating">—</small></div>
+        </div>
+        <ul class="reco" id="reco"></ul>
       </article>
     </div>
 
-    <article class="card pad">
-      <header class="card-head"><div><span class="card-kicker">Courbe d'activité — 24 h</span><h3 class="card-title">La nuit en détail</h3></div><div class="chart-legend"><span>Activité</span><span>Nuit</span><span>Maintenant</span></div></header>
-      <canvas id="activityChart" width="700" height="220" role="img" aria-label="Courbe d'activité sur 24 heures"></canvas>
+    <article class="card">
+      <h3 class="card-title"><svg class="ic"><use href="#i-gauge"/></svg>Les 6 facteurs<span class="card-aside" id="factorsAt">—</span></h3>
+      <ul class="factors" id="factors"></ul>
     </article>
   </section>
 
-  <!-- ═══════════ 2 · PRÉVISIONS ═══════════ -->
-  <section class="sec" id="s-previsions" data-sec="previsions">
-    <header class="sec-head"><div><span class="card-kicker">Prévisions</span><h2 class="sec-title">Les 14 prochains jours</h2><p class="view-sub">Touchez une carte pour ouvrir sa fiche complète.</p></div></header>
-    <div class="forecast-strip" id="forecastStrip"></div>
-    <article class="card pad day-detail" id="dayDetail"></article>
-  </section>
-
-  <!-- ═══════════ 3 · LUNE ═══════════ -->
-  <section class="sec" id="s-calendrier" data-sec="calendrier">
-    <header class="sec-head"><div><span class="card-kicker">Lune</span><h2 class="sec-title">Le rythme lunaire</h2><p class="view-sub">Phase réelle + Indice Calamar™ jour par jour. Cases dorées : meilleures sorties.</p></div></header>
-    <article class="card pad moon-card">
-      <canvas id="moonCanvas" width="120" height="120" role="img" aria-label="Phase de la lune"></canvas>
-      <div class="moon-info"><span class="card-kicker" id="moonPhaseName">—</span><h3 class="card-title" id="moonDate">—</h3><div class="moon-illum"><span id="moonIllum">—</span><small>% éclairée</small></div><div class="moon-age">Âge : <strong id="moonAge">—</strong> · Élongation <strong id="moonElong">—</strong></div><p id="moonNext">—</p></div>
-    </article>
-    <div class="moon-grid">
-      <div class="moon-cell"><svg class="ic"><use href="#i-sunrise"/></svg><div><small>Lever</small><strong id="moonRise">—</strong></div></div>
-      <div class="moon-cell"><svg class="ic"><use href="#i-sunset"/></svg><div><small>Coucher</small><strong id="moonSet">—</strong></div></div>
-      <div class="moon-cell"><svg class="ic"><use href="#i-clock"/></svg><div><small>Culmination</small><strong id="moonTransit">—</strong></div></div>
-      <div class="moon-cell"><svg class="ic"><use href="#i-gauge"/></svg><div><small>Indice solunaire *</small><strong id="solunarRating">—</strong></div></div>
+  <!-- ═══════════ 2 · LE CALAMAR EN CE MOMENT ═══════════ -->
+  <section class="sec" id="s-squid">
+    <div class="sec-head"><span class="kicker">Comportement en direct</span><h2>Le calamar en ce moment</h2><p class="sec-sub">Ce que la lumière, l’heure et la mer impliquent pour <em>Loligo vulgaris</em>, maintenant.</p></div>
+    <div class="grid-2">
+      <article class="card">
+        <div class="phase-badge" id="phaseBadge">—</div>
+        <h3 class="phase-title" id="phaseTitle">—</h3>
+        <p class="phase-text" id="phaseText">—</p>
+        <div class="kv-grid" id="lightGrid"></div>
+        <div class="advice">
+          <div class="advice-item"><svg class="ic"><use href="#i-eye"/></svg><div><span class="lbl">Turlutte</span><strong id="jigTitle">—</strong><p id="jigText">—</p></div></div>
+          <div class="advice-item"><svg class="ic"><use href="#i-anchor"/></svg><div><span class="lbl">Technique</span><strong id="techTitle">—</strong><p id="techText">—</p></div></div>
+        </div>
+      </article>
+      <article class="card column-card">
+        <h3 class="card-title"><svg class="ic"><use href="#i-depth"/></svg>Colonne d’eau<span class="card-aside">hypothèse de l’isolume</span></h3>
+        <canvas id="column" aria-label="Lumière et profondeur probable dans la colonne d’eau"></canvas>
+        <p class="note" id="columnNote">—</p>
+      </article>
     </div>
-    <p class="note">* L'indice solunaire est un repère horaire issu de l'hypothèse de Knight (1926), non validée scientifiquement.</p>
-    <div class="cal-board card pad">
-      <div class="cal-head"><button class="icon-btn" id="calPrev" aria-label="Mois précédent">‹</button><strong id="calMonthTitle">—</strong><button class="icon-btn" id="calNext" aria-label="Mois suivant">›</button></div>
-      <div class="cal-weekdays" aria-hidden="true"><span>Lun</span><span>Mar</span><span>Mer</span><span>Jeu</span><span>Ven</span><span>Sam</span><span>Dim</span></div>
-      <div class="cal-grid" id="calGrid"></div>
-      <div class="cal-legend"><span class="d-low"></span>&lt;40 <span class="d-mid"></span>40–57 <span class="d-good"></span>58–69 <span class="d-great"></span>70–84 <span class="d-epic"></span>85+</div>
-    </div>
-    <div class="duo">
-      <div class="mini-card"><span class="mini-card-kicker">Top du mois</span><ol class="top-days" id="topDaysList"></ol></div>
-      <div class="mini-card"><span class="mini-card-kicker">Syzygies</span><ul class="syzygy-list" id="syzygyList"></ul></div>
-    </div>
-  </section>
-
-  <!-- ═══════════ 4 · GUIDE ═══════════ -->
-  <section class="sec" id="s-guide" data-sec="guide">
-    <header class="sec-head"><div><span class="card-kicker">Guide expert</span><h2 class="sec-title">Pêcher le calamar ici</h2><p class="view-sub">Tout sur <em>Loligo vulgaris</em> : saisons, heures, techniques, spots, matériel, sécurité.</p></div></header>
-    <div class="fact-strip">
-      <div class="fact"><small>Espèce</small><strong>Loligo vulgaris</strong></div>
-      <div class="fact"><small>Profondeur</small><strong>20 – 250 m</strong></div>
-      <div class="fact"><small>Eau idéale</small><strong>13 – 21 °C</strong></div>
-      <div class="fact"><small>Moment</small><strong>Nuit</strong></div>
-      <div class="fact"><small>Fonds</small><strong>Sable &amp; vase</strong></div>
-      <div class="fact"><small>Activité</small><strong>Crépuscule → aube</strong></div>
-    </div>
-    <details class="fold" open><summary class="fold-q"><span>Quand sortir, mois par mois</span><svg class="ic"><use href="#i-chev-r"/></svg></summary><div class="fold-a">
-      <div class="season-bars" id="seasonBars" aria-label="Période de présence par mois"></div>
-      <p class="note">La saison est <strong>connue</strong> (migration côtière jan–fév, pontes échelonnées, recrutement) : elle n'entre <strong>pas</strong> dans le calcul de l'indice. Ce graphique est informatif. Sources : Rocha &amp; Guerra 1996 ; FAO / AdriaMed ; SeaLifeBase.</p>
-    </div></details>
-    <details class="fold"><summary class="fold-q"><span>Les rythmes d'une nuit</span><svg class="ic"><use href="#i-chev-r"/></svg></summary><div class="fold-a">
-      <ul class="hour-slots">
-        <li><span class="hs-time">17h – 19h</span><div class="hs-bar is-good"><div style="width:72%"></div></div><span class="hs-note">Crépuscule — créneau mesuré par l'étude des Baléares</span></li>
-        <li><span class="hs-time">19h – 22h</span><div class="hs-bar is-peak"><div style="width:96%"></div></div><span class="hs-note">Prime time — turlutte &amp; lumière</span></li>
-        <li><span class="hs-time">22h – 02h</span><div class="hs-bar is-good"><div style="width:78%"></div></div><span class="hs-note">Pleine nuit — activité soutenue</span></li>
-        <li><span class="hs-time">02h – 04h</span><div class="hs-bar is-good"><div style="width:60%"></div></div><span class="hs-note">Second souffle — calme plat souvent</span></li>
-        <li><span class="hs-time">04h – 07h</span><div class="hs-bar"><div style="width:30%"></div></div><span class="hs-note">Aube — touches sporadiques</span></li>
-        <li><span class="hs-time">07h – 17h</span><div class="hs-bar is-low"><div style="width:8%"></div></div><span class="hs-note">Journée — le calamar redescend</span></li>
-      </ul>
-      <p class="note"><strong>Preuve scientifique</strong> — Cabanellas-Reboredo et al. (2012, <em>ICES J. Mar. Sci.</em>, Baléares) : CPUE maximale autour du <strong>coucher du soleil</strong>, meilleure en mois froids, favorisée par eau fraîche + vent faible + basse pression. Ulas &amp; Aydin (2011, Égée) : turluttes <strong>rouges</strong> supérieures (p&lt;0.01). Palawe et al. (2021, Indonésie) : LED bleue &gt; blanche (p&lt;0.05).</p>
-    </div></details>
-    <details class="fold"><summary class="fold-q"><span>4 façons de le prendre</span><svg class="ic"><use href="#i-chev-r"/></svg></summary><div class="fold-a">
-      <div class="tech-grid">
-        <div class="tech"><div class="tech-num">01</div><h4>Turlutte de nuit</h4><p>Leurre sans ardillon, lancer–ramener saccadé, pauses longues. Du bord ou en barque lente.</p><p class="tech-pro">N° 2.0–3.5 · rouge d'abord (Égée 2011, p&lt;0.01) · phospho en nuit noire · fond sableux 20–60 m.</p></div>
-        <div class="tech"><div class="tech-num">02</div><h4>Pêche au lamparo</h4><p>Projecteur blanc/bleu : le calamar monte dans le halo. Ligne fine + petit turlutte.</p><p class="tech-pro">Nouvelle lune &gt; pleine lune (contraste) · LED bleue &gt; blanche (Indonésie 2021, p&lt;0.05) · 3e quartier productif sous LED.</p></div>
-        <div class="tech"><div class="tech-num">03</div><h4>Dérive sur les chasses</h4><p>Chasses de thons/dorades ou courants (cassures, pointes) : dérive lente, turlutte profonde.</p><p class="tech-pro">Eau 13–20 °C, houle &lt; 0,5 m = activité maximale (Baléares 2012).</p></div>
-        <div class="tech"><div class="tech-num">04</div><h4>Du bord (digue/jetée)</h4><p>Lampes du port, petits leurres, fil fin, épuisette longue.</p><p class="tech-pro">Évitez les soirs de grosse houle d'ouest — le port est exposé nord-ouest.</p></div>
-      </div>
-    </div></details>
-    <details class="fold"><summary class="fold-q"><span>Spots autour de Ghazaouet</span><svg class="ic"><use href="#i-chev-r"/></svg></summary><div class="fold-a">
-      <ul class="spot-list">
-        <li><div class="spot-rank">A</div><div class="spot-body"><strong>Jetée ouest &amp; digue du phare « Les Deux Frères »</strong><span>À pied · 5–15 m · lampes du port · lamparo par nuit calme. Attention aux glissades.</span></div></li>
-        <li><div class="spot-rank">B</div><div class="spot-body"><strong>Le large du port (cassure 30 → 80 m)</strong><span>En barque · pente du plateau · dérive sur chasses · meilleur secteur automne–hiver.</span></div></li>
-        <li><div class="spot-rank">C</div><div class="spot-body"><strong>Baie de Honaïne (10 km à l'ouest)</strong><span>Fonds sableux 15–40 m · abritée de la houle d'ouest · densité octobre–décembre.</span></div></li>
-        <li><div class="spot-rank">D</div><div class="spot-body"><strong>Marsa Ben M'Hidi (à l'est, frontière)</strong><span>Spot historique · vérifier zones autorisées et réglementation locale.</span></div></li>
-      </ul>
-      <div class="safety-box"><svg class="ic"><use href="#i-shield"/></svg><div><strong>Sécurité avant tout</strong><ul><li>Gilet + 2 moyens de communication ; prévenez un proche de l'heure de retour.</li><li>Jamais de sortie par alerte orage / mer formée.</li><li>Bulletin ONM / Météo Algérie avant de prendre la mer.</li><li>Nuit = plus de risque : feux de navigation obligatoires en barque.</li></ul></div></div>
-    </div></details>
-    <details class="fold"><summary class="fold-q"><span>La caisse du pêcheur</span><svg class="ic"><use href="#i-chev-r"/></svg></summary><div class="fold-a">
-      <div class="table-wrap"><table class="gear-table"><thead><tr><th>Élément</th><th>Recommandation</th><th>Budget</th></tr></thead><tbody>
-        <tr><td>Canne</td><td>Turlutte / spinning 2,4–3,0 m · médium-fast · 80–150 g</td><td>€€</td></tr>
-        <tr><td>Moulinet</td><td>4000–5000 · frein fin · 200 m tresse PE 0.8–1.2</td><td>€€</td></tr>
-        <tr><td>Leader</td><td>Fluorocarbone 0,25–0,35 mm · discret en eau claire</td><td>€</td></tr>
-        <tr><td>Turluttes</td><td>N° 2.0–3.5 · rose, orange, blanc, phospho</td><td>€</td></tr>
-        <tr><td>Émerillons</td><td>Agrafe + baril (change rapide)</td><td>€</td></tr>
-        <tr><td>Lampe</td><td>Frontale rouge + projecteur 12 V</td><td>€–€€</td></tr>
-        <tr><td>Divers</td><td>Épuisette longue · seau · couteau · eau douce</td><td>€</td></tr>
-      </tbody></table></div>
-    </div></details>
-    <details class="fold"><summary class="fold-q"><span>FAQ — les questions des habitués</span><svg class="ic"><use href="#i-chev-r"/></svg></summary><div class="fold-a"><div class="faq-list" id="faqList"></div></div></details>
-  </section>
-
-  <!-- ═══════════ 5 · MÉTHODE ═══════════ -->
-  <section class="sec" id="s-methode" data-sec="methode">
-    <header class="sec-head"><div><span class="card-kicker">Transparence</span><h2 class="sec-title">Méthode, données &amp; limites</h2><p class="view-sub">4 facteurs, 100 points, zéro point de saison.</p></div></header>
-    <article class="card pad">
-      <header class="card-head"><div><span class="card-kicker">L'Indice Calamar™</span><h3 class="card-title">4 facteurs, 100 points</h3></div></header>
-      <ol class="method-list" id="methodList"></ol>
-      <p class="note">La saison est <strong>connue</strong> et affichée comme information : elle ne rapporte aucun point. Les études mesurent le <strong>sens et la significativité</strong> des effets (p&lt;0.01 / p&lt;0.05) ; la <strong>répartition exacte des poids</strong> est un choix de conception documenté, pas un résultat publié. Le solunaire reste un descripteur horaire non validé (Knight 1926), conservé par choix.</p>
-    </article>
-    <article class="card pad">
-      <header class="card-head"><div><span class="card-kicker">Sources</span><h3 class="card-title">D'où viennent les chiffres</h3></div></header>
-      <ul class="source-list">
-        <li><strong>Étude Baléares 2012 — référence CPUE</strong><span>Cabanellas-Reboredo M, Alós J, Palmer M, Morales-Nin B. « Environmental effects on recreational squid jigging fishery catches », <em>ICES J. Mar. Sci.</em> 69(10):1823–1830. DOI 10.1093/icesjms/fss159 — eau fraîche, vent faible, houle faible, basse pression, syzygie.</span></li>
-        <li><strong>Étude Égée 2011 — couleur &amp; pleine lune</strong><span>Ulas A, Aydin I. « The effects of jig color and lunar bright on coastal squid jigging », <em>Afr. J. Biotechnol.</em> 10(9):1721–1726. DOI 10.4314/ajb.v10i9 — turluttes rouges supérieures (p&lt;0.01), pleine lune positive (p&lt;0.01).</span></li>
-        <li><strong>Étude Indonésie 2021 — LED &amp; phase lunaire</strong><span>Palawe HJ et al. « The Effect of Lunar Phase on Squid Catches Using Flashing LED Lights », <em>Jurnal IPTEKS PSP</em> 8(2):58–69. DOI 10.20956/jipsp.v8i2.18495 — LED bleue &gt; blanche, 3e quartier (p&lt;0.05).</span></li>
-        <li><strong>Biologie (contexte, non noté)</strong><span>Rocha F, Guerra A (1996) — pontes étalées, <em>J. Exp. Mar. Biol. Ecol.</em> 207:177–189 ; FAO / AdriaMed / SeaLifeBase ; SoMFi 2025 (FAO/GFCM).</span></li>
-        <li><strong>Théorie solunaire — honnêteté</strong><span>John Alden Knight (1926) : hypothèse folklorique non validée en général. Conservée ici comme descripteur horaire et dans le score par choix explicite ; l'effet lunaire, lui, est démontré pour le calamar (études 01–03).</span></li>
-        <li><strong>Météo &amp; mer</strong><span>Open-Meteo Forecast &amp; Marine API (ECMWF/ICON, CC BY 4.0) — données brutes.</span></li>
-        <li><strong>Astronomie</strong><span>Calculs locaux inspirés de Meeus : élongation réelle, illumination (1−cos θ)/2, levers/couchers, âge lunaire par solveur Newton–Raphson.</span></li>
-      </ul>
-    </article>
-    <article class="card pad">
-      <header class="card-head"><div><span class="card-kicker">Limites</span><h3 class="card-title">À lire avant de sortir</h3></div></header>
-      <p class="note">Aucun indice ne garantit une touche : il hiérarchise des probabilités. Houle d'ouest, orages et grains soudains sont la règle en Méditerranée d'automne — si le bandeau s'affiche, restez à quai. Réglementation : Direction de la Pêche &amp; de l'Aquaculture de Tlemcen (tailles minimales, repos biologique, zones autorisées). Ne naviguez jamais seul la nuit ; VHF canal 16 en détresse.</p>
+    <article class="card">
+      <h3 class="card-title"><svg class="ic"><use href="#i-waves"/></svg>Conditions au port</h3>
+      <div class="kv-grid kv-6" id="conds"></div>
+      <p class="note" id="sourcesLine">—</p>
     </article>
   </section>
 
-  <footer class="site-foot">
-    <div><strong>Ghazaouet Calamar Live</strong><span>La science de la pêche, en direct du port.</span></div>
-    <p>Ghazaouet Calamar Live v3 · Novembre 2026 · 35.096° N · 1.860° W<br>Données © Open-Meteo (CC BY 4.0) · Icônes : sprite interne.</p>
-  </footer>
+  <!-- ═══════════ 3 · LA NUIT EN 24 H ═══════════ -->
+  <section class="sec" id="s-night">
+    <div class="sec-head"><span class="kicker">Rythme jour / nuit</span><h2>Activité et lumière sur 24 h</h2><p class="sec-sub">Courbe d’activité (pic au coucher, télémétrie Majorque 2012) et lumière ambiante en surface (échelle logarithmique).</p></div>
+    <article class="card">
+      <canvas id="nightChart" aria-label="Courbe d’activité et de lumière sur 24 heures"></canvas>
+      <div class="chart-legend"><span class="lg lg-act">Activité calamar</span><span class="lg lg-lux">Lumière (log lux)</span><span class="lg lg-now">Maintenant</span></div>
+      <div class="kv-grid kv-6" id="astroGrid"></div>
+    </article>
+  </section>
+
+  <!-- ═══════════ 4 · PRÉVISIONS ═══════════ -->
+  <section class="sec" id="s-forecast">
+    <div class="sec-head"><span class="kicker">Prévisions</span><h2>14 soirs à venir</h2><p class="sec-sub">Chaque carte = score au créneau du coucher (+30 min) avec la météo et la mer prévues à cette heure.</p></div>
+    <div class="fc-strip" id="fcStrip"></div>
+    <article class="card" id="fcDetail"><p class="note">Sélectionnez un soir.</p></article>
+  </section>
+
+  <!-- ═══════════ 5 · LUNE ═══════════ -->
+  <section class="sec" id="s-moon">
+    <div class="sec-head"><span class="kicker">Lune</span><h2>Phase et calendrier</h2></div>
+    <div class="grid-2">
+      <article class="card moon-card">
+        <canvas id="moonCanvas" width="120" height="120" aria-hidden="true"></canvas>
+        <div><h3 id="moonName">—</h3><p class="note" id="moonNext">—</p><div class="kv-grid" id="moonGrid"></div></div>
+      </article>
+      <article class="card">
+        <div class="cal-head"><button class="icon-btn" id="calPrev" aria-label="Mois précédent"><svg class="ic flip"><use href="#i-chev-r"/></svg></button><h3 id="calTitle">—</h3><button class="icon-btn" id="calNext" aria-label="Mois suivant"><svg class="ic"><use href="#i-chev-r"/></svg></button></div>
+        <div class="cal-dow"><span>L</span><span>M</span><span>M</span><span>J</span><span>V</span><span>S</span><span>D</span></div>
+        <div class="cal-grid" id="calGrid"></div>
+        <p class="note"><strong>Plein</strong> = score complet avec météo réelle. <strong>Pointillé *</strong> = hors période de prévision : potentiel lune + saison seulement (calcul astronomique réel), la météo n’y est pas — jamais inventée.</p>
+      </article>
+    </div>
+  </section>
+
+  <!-- ═══════════ 6 · SCIENCE ═══════════ -->
+  <section class="sec" id="s-science">
+    <div class="sec-head"><span class="kicker">Science & comportement</span><h2>Comprendre <em>Loligo vulgaris</em></h2><p class="sec-sub">Ce que disent les études — et ce que j’en tire au bord de l’eau.</p></div>
+    <div class="sci-grid" id="sciGrid"></div>
+    <article class="card">
+      <h3 class="card-title"><svg class="ic"><use href="#i-lab"/></svg>Ce que disent vraiment les études</h3>
+      <div class="table-wrap"><table class="studies" id="studies"></table></div>
+    </article>
+  </section>
+
+  <!-- ═══════════ 7 · GUIDE ═══════════ -->
+  <section class="sec" id="s-guide">
+    <div class="sec-head"><span class="kicker">Guide de terrain</span><h2>Pêcher le calamar à Ghazaouet</h2></div>
+    <div class="sci-grid" id="guideGrid"></div>
+    <article class="card">
+      <h3 class="card-title"><svg class="ic"><use href="#i-cal"/></svg>Saison (10 pts de l’indice)</h3>
+      <div class="season" id="seasonBars"></div>
+    </article>
+  </section>
+
+  <!-- ═══════════ 8 · MÉTHODE ═══════════ -->
+  <section class="sec" id="s-method">
+    <div class="sec-head"><span class="kicker">Méthode</span><h2>Comment l’indice v4 est calculé</h2></div>
+    <article class="card"><ul class="method" id="method"></ul></article>
+    <article class="card"><h3 class="card-title"><svg class="ic"><use href="#i-shield"/></svg>Limites et sécurité</h3><ul class="plain" id="limits"></ul></article>
+    <footer class="foot">Données © <a href="https://open-meteo.com/" rel="noopener">Open-Meteo</a> (CC BY 4.0). Astronomie calculée localement. Outil d’aide à la décision : la mer reste imprévisible. VHF canal 16 · Protection civile 14.</footer>
+  </section>
 </main>
 
-<!-- ═══════════ DOCK ═══════════ -->
-<nav class="dock" id="dock" aria-label="Navigation">
-  <button class="dock-btn is-active" data-nav="dashboard"><svg class="ic"><use href="#i-squid"/></svg><span>Aujourd'hui</span></button>
-  <button class="dock-btn" data-nav="previsions"><svg class="ic"><use href="#i-cal"/></svg><span>14 jours</span></button>
-  <button class="dock-btn" data-nav="calendrier"><svg class="ic"><use href="#i-moon"/></svg><span>Lune</span></button>
+<nav class="dock" aria-label="Navigation">
+  <button class="dock-btn is-active" data-nav="now"><svg class="ic"><use href="#i-gauge"/></svg><span>Score</span></button>
+  <button class="dock-btn" data-nav="squid"><svg class="ic"><use href="#i-squid"/></svg><span>Calamar</span></button>
+  <button class="dock-btn" data-nav="forecast"><svg class="ic"><use href="#i-cal"/></svg><span>Soirs</span></button>
+  <button class="dock-btn" data-nav="moon"><svg class="ic"><use href="#i-moon"/></svg><span>Lune</span></button>
+  <button class="dock-btn" data-nav="science"><svg class="ic"><use href="#i-lab"/></svg><span>Science</span></button>
   <button class="dock-btn" data-nav="guide"><svg class="ic"><use href="#i-book"/></svg><span>Guide</span></button>
-  <button class="dock-btn" data-nav="methode"><svg class="ic"><use href="#i-info"/></svg><span>Méthode</span></button>
 </nav>
 
-<script src="assets/js/engine.js?v=20261119a"></script>
-<script src="assets/js/astro.js?v=20261119a"></script>
-<script src="assets/js/app.js?v=20261119a"></script>
+<script src="assets/js/engine.js?v=4.0.0"></script>
+<script src="assets/js/astro.js?v=4.0.0"></script>
+<script src="assets/js/app.js?v=4.0.0"></script>
 </body>
 </html>
