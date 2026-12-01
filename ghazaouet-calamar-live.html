@@ -950,7 +950,25 @@ const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const r1 = v => v == null ? '—' : (Math.round(v * 10) / 10).toString().replace('.', ',');
 const compass = deg => deg == null ? '' : ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'][Math.round(deg / 45) % 8];
-const fmtLux = l => l >= 100 ? `${Math.round(l).toLocaleString('fr-FR')} lx` : l >= 1 ? `${r1(l)} lx` : l >= 0.01 ? `${l.toFixed(3).replace('.', ',')} lx` : `${l.toExponential(1).replace('.', ',')} lx`;
+/* Lux en écriture décimale française, sans notation scientifique : 52 000 lx · 3,1 lx · 0,25 lx · 0,002 lx. */
+const fmtLux = l => l == null ? '—' : l >= 100 ? `${Math.round(l).toLocaleString('fr-FR')} lx`
+  : `${l.toLocaleString('fr-FR', { maximumSignificantDigits: 2 })} lx`;
+/* D'où vient la lumière calculée en surface (lampes du port non comprises). */
+function lightSource(c) {
+  if (c.sunAlt > 0) return 'soleil';
+  if (c.sunAlt > -18) return 'lueur du crépuscule';
+  const clouds = c.cloud != null && c.cloud >= 60 ? ', ciel couvert' : '';
+  return c.moonAlt > 0 ? `clair de lune${clouds}` : `ciel étoilé, lune sous l’horizon${clouds}`;
+}
+/* Prochain lever de lune après t (aujourd'hui ou demain), heure du port. */
+function nextMoonrise(t) {
+  for (const off of [0, 1]) {
+    const md = Astro.moonDay(new Date(t.getTime() + off * 86400e3), CONFIG.lat, CONFIG.lon);
+    const r = md.events.find(e => e.dir === 'rise' && e.time > t);
+    if (r) return r.time;
+  }
+  return null;
+}
 
 /* ─────────── Données réelles, multi-sources ───────────
    Météo : Open-Meteo → MET Norway → NOAA GFS (via PacIOOS ERDDAP).
@@ -1326,10 +1344,10 @@ function renderSquid(c) {
   $('#phaseText').textContent = ph.text;
   const depth = estimatedDepth(c);
   $('#lightGrid').innerHTML = [
-    kv('Lumière surface', fmtLux(c.lux), LEVEL_TXT[c.level]),
+    kv('Lumière surface', fmtLux(c.lux), `${LEVEL_TXT[c.level]} · ${lightSource(c)} · calculée`),
     kv('Profondeur probable', depth.label, depth.sub),
     kv('Soleil', `${Math.round(c.sunAlt)}°`, c.sunAlt > 0 ? 'au-dessus de l’horizon' : 'sous l’horizon'),
-    kv('Lune', c.moonAlt > 0 ? `${Math.round(c.moonAlt)}°` : 'couchée', `${Math.round(c.phase.illum * 100)} % éclairée`),
+    kv('Lune', c.moonAlt > 0 ? `${Math.round(c.moonAlt)}° de hauteur` : 'sous l’horizon', c.moonAlt > 0 ? `${Math.round(c.phase.illum * 100)} % éclairée` : `lever ${fmtTime(nextMoonrise(c.t))} · ${Math.round(c.phase.illum * 100)} % éclairée`),
   ].join('');
   const jig = E.jigAdvice(c.adviceLevel), tech = E.techniqueAdvice({ ...c, level: c.adviceLevel });
   $('#jigTitle').textContent = jig.title; $('#jigText').textContent = jig.text;
