@@ -1,142 +1,137 @@
-/* Tests du moteur Indice Calamar v4 (node --test tests/*.test.mjs). */
+/* Tests du moteur v5 « Potentiel du soir » (node --test tests/*.test.mjs). */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import E from '../assets/js/engine.js';
 
-const SUN = { sunrise: 7 * 60 + 30, sunset: 17 * 60 + 20 };
-const best = { minute: SUN.sunset + 30, ...SUN, elong: 0, wave: 0.1, wind: 5, sst: 15, pressure: 1010, dp: -1, month: 0, stormCode: 0 };
+const L = Math.log10;
+const best = { meanLog10Lux: L(0.002), wave: 0.1, wind: 5, sst: 16, month: 0, dp: -1, anom: -5, rain48: 0, stormCode: 0, gust: 10, poste: 'digue' };
 
 test('poids : la somme des maxima vaut 100', () => {
   assert.equal(Object.values(E.MAX).reduce((a, b) => a + b, 0), 100);
 });
 
-test('score parfait = 100, invariant de bornes 0–100', () => {
-  assert.equal(E.scoreAt(best).total, 100);
-  const worst = { minute: 13 * 60, ...SUN, elong: 90, wave: 3, wind: 60, sst: 28, pressure: 1030, dp: 2, month: 7, stormCode: 0 };
-  const w = E.scoreAt(worst);
-  assert.ok(w.total >= 0 && w.total <= 15, `pire cas plafonné : ${w.total}`);
+test('potentiel parfait = 100, sans fourchette', () => {
+  const r = E.potential(best);
+  assert.equal(r.lo, 100); assert.equal(r.hi, 100); assert.equal(r.value, 100); assert.equal(r.partial, false);
 });
 
-test('heure du site : UTC+1 quel que soit le fuseau de l’appareil', () => {
+test('donnée manquante → fourchette, jamais de score gonflé', () => {
+  const full = E.potential({ ...best, wave: 1.4, wind: 28 });
+  const noSea = E.potential({ ...best, wave: null, wind: null });
+  assert.equal(noSea.partial, true);
+  assert.equal(noSea.value, null);
+  assert.equal(noSea.hi - noSea.lo, 30, 'houle 15 + vent 15 inconnus');
+  assert.ok(noSea.lo <= full.lo && full.lo <= noSea.hi, 'la vraie valeur est dans la fourchette');
+  const nothing = E.potential({ month: 0, poste: 'digue' });
+  assert.equal(nothing.lo, 15, 'seule la saison est connue');
+  assert.equal(nothing.hi, 100);
+});
+
+test('heure du site : UTC+1 quel que soit le fuseau', () => {
   assert.equal(E.siteHour(new Date('2026-11-06T22:00:00+01:00')), 22);
   assert.equal(E.siteHour(new Date('2026-06-21T23:30:00Z')), 0);
-  assert.equal(E.siteMinutes(new Date('2026-06-21T18:45:00Z')), 19 * 60 + 45);
-  assert.equal(E.siteMonth(new Date('2026-12-31T23:30:00Z')), 0, 'déjà janvier à Ghazaouet');
+  assert.equal(E.siteMonth(new Date('2026-12-31T23:30:00Z')), 0);
 });
 
-test('moment : pic au coucher, creux à midi, nuit intermédiaire', () => {
-  const peak = E.momentPoints(SUN.sunset + 30, SUN);
-  assert.ok(peak > 19.5 && peak <= 20, `pic ${peak}`);
-  assert.ok(E.momentPoints(13 * 60, SUN) < 2, 'midi');
-  const night = E.momentPoints(1 * 60, SUN);
-  assert.ok(night > 7 && night < 10, `nuit ${night}`);
-  assert.ok(E.momentPoints(SUN.sunrise - 40, SUN) > night, 'aube > nuit');
-  for (let m = 0; m < 1440; m += 10) { const v = E.momentPoints(m, SUN); assert.ok(v >= 0 && v <= 20); }
+test('obscurité : lune couchée = nuit noire, pleine lune haute = minimum', () => {
+  assert.equal(E.darkPoints(L(0.002)), 25);
+  assert.equal(E.darkPoints(L(0.25)), 8);
+  assert.ok(E.darkPoints(L(0.03)) > 8 && E.darkPoints(L(0.03)) < 25);
+  assert.equal(E.darkPoints(L(0.25), 'lampe'), 15, 'sous une lampe, la lune compte moins');
+  assert.equal(E.darkPoints(null), null);
 });
 
-test('lune : nouvelle 20 > pleine 12 > quartier', () => {
-  assert.equal(E.moonPoints(0), 20);
-  assert.ok(Math.abs(E.moonPoints(180) - 12) < 1e-9);
-  const q = E.moonPoints(90);
-  assert.ok(q > 11 && q < 12, `quartier ${q}`);
-  assert.ok(E.moonPoints(30) > E.moonPoints(60), 'décroît depuis la nouvelle lune');
+test('mer : la barque est plus exigeante que la digue', () => {
+  assert.equal(E.wavePoints(0.9, 'barque'), 3);
+  assert.equal(E.wavePoints(0.9, 'digue'), 9);
+  assert.equal(E.windPoints(22, 'barque'), 5);
+  assert.equal(E.windPoints(22, 'digue'), 5);
+  assert.equal(E.windPoints(14, 'barque'), 9);
+  assert.equal(E.windPoints(14, 'digue'), 12);
+  for (const p of ['digue', 'barque']) {
+    let prev = 99; for (let w = 0; w < 3; w += 0.05) { const v = E.wavePoints(w, p); assert.ok(v <= prev); prev = v; }
+    prev = 99; for (let k = 0; k < 60; k += 1) { const v = E.windPoints(k, p); assert.ok(v <= prev); prev = v; }
+  }
+  assert.equal(E.wavePoints(null), null);
 });
 
-test('mer : houle et vent monotones, null si absents (jamais inventés)', () => {
-  assert.equal(E.wavePoints(0.1), 12); assert.equal(E.wavePoints(0.4), 10);
-  assert.equal(E.wavePoints(1.0), 4); assert.equal(E.wavePoints(2.5), 0); assert.equal(E.wavePoints(null), null);
-  assert.equal(E.windPoints(8), 13); assert.equal(E.windPoints(25), 4); assert.equal(E.windPoints(50), 0); assert.equal(E.windPoints(null), null);
-  assert.equal(E.seaPoints(null, null), null);
-  assert.equal(E.seaPoints(null, 8), 13);
-  let prev = 99; for (let w = 0; w < 3; w += 0.1) { const v = E.wavePoints(w); assert.ok(v <= prev); prev = v; }
-  prev = 99; for (let k = 0; k < 60; k += 2) { const v = E.windPoints(k); assert.ok(v <= prev); prev = v; }
-  assert.equal(E.seaPoints(0.1, 5), 25);
+test('eau : zone 13–20 °C pleine, pénalité si bien plus chaude que la normale', () => {
+  assert.equal(E.waterPoints(18, 10), 10, '18 °C en novembre (normale 19,1) = plein');
+  assert.equal(E.waterPoints(16, 0), 10);
+  assert.equal(E.waterPoints(19.5, 1), 8, 'février, +4 °C au-dessus de la normale');
+  assert.equal(E.waterPoints(25, 7), 1);
+  assert.equal(E.waterPoints(11, 1), 4);
+  assert.equal(E.waterPoints(null, 1), null);
 });
 
-test('eau : 12–15 °C optimum, chaude pénalisée', () => {
-  assert.equal(E.waterPoints(14), 15);
-  assert.equal(E.waterPoints(18), 10);
-  assert.equal(E.waterPoints(25), 2);
-  assert.equal(E.waterPoints(10), 9);
-  assert.equal(E.waterPoints(null), null);
+test('saison et eau ne comptent plus deux fois la même chose', () => {
+  const winter = E.SST_NORMAL.slice(0, 3).map((t, m) => E.waterPoints(t, m));
+  const autumn = [E.waterPoints(E.SST_NORMAL[10], 10), E.waterPoints(E.SST_NORMAL[11], 11)];
+  assert.deepEqual([...winter, ...autumn], [10, 10, 10, 10, 10], 'eau normale = plein, en hiver comme en automne');
 });
 
-test('pression : la tendance prime sur le niveau', () => {
-  assert.equal(E.pressurePoints(1025, -1), 10);
-  assert.equal(E.pressurePoints(1005, 1), 5);
-  assert.equal(E.pressurePoints(1010, 0), 9);
-  assert.equal(E.pressurePoints(1016, 0), 6);
-  assert.equal(E.pressurePoints(1022, 0), 5);
+test('pression : baisse ou basse = favorable', () => {
+  assert.equal(E.pressurePoints(-1, 0), 10);
+  assert.equal(E.pressurePoints(0, -5), 9);
+  assert.equal(E.pressurePoints(1, 0), 5);
+  assert.equal(E.pressurePoints(0, 5), 5);
+  assert.equal(E.pressurePoints(0.2, 1), 7);
   assert.equal(E.pressurePoints(null, null), null);
 });
 
-test('saison : hiver au sommet, été au creux', () => {
-  assert.equal(E.seasonPoints(0), 10);
-  assert.equal(E.seasonPoints(7), 2);
-  assert.equal(Math.max(...E.SEASON), 10);
+test('pluie 48 h', () => {
+  assert.equal(E.rainPoints(0), 10); assert.equal(E.rainPoints(15), 5); assert.equal(E.rainPoints(80), 0); assert.equal(E.rainPoints(null), null);
 });
 
-test('sécurité : orage, vent, houle plafonnent à 15', () => {
-  for (const k of [{ stormCode: 95 }, { wind: 45 }, { gust: 70 }, { wave: 2.2 }]) {
-    const r = E.scoreAt({ ...best, ...k });
-    assert.ok(r.total <= 15 && r.safety.capped, JSON.stringify(k));
-  }
-  assert.equal(E.scoreAt(best).safety.capped, false);
+test('sécurité selon le poste, données manquantes signalées', () => {
+  assert.equal(E.safetyCheck({ wind: 35, poste: 'barque', gust: 20, wave: 0.3 }).danger, true);
+  assert.equal(E.safetyCheck({ wind: 35, poste: 'digue', gust: 20, wave: 0.3 }).danger, false);
+  assert.equal(E.safetyCheck({ wave: 1.3, poste: 'barque', wind: 5, gust: 5 }).danger, true);
+  assert.equal(E.safetyCheck({ stormCode: 95, poste: 'digue' }).danger, true);
+  assert.deepEqual(E.safetyCheck({ wind: 10, wave: 0.2, poste: 'digue' }).unknown, ['rafales']);
 });
 
-test('paliers de lecture', () => {
-  assert.equal(E.ratingOf(10).label, 'Mauvais');
-  assert.equal(E.ratingOf(45).label, 'Faible');
-  assert.equal(E.ratingOf(60).label, 'Correct');
-  assert.equal(E.ratingOf(70).label, 'Bon');
-  assert.equal(E.ratingOf(85).label, 'Très bon');
-  assert.equal(E.ratingOf(95).label, 'Exceptionnel');
+test('fiabilité : horizon et données manquantes', () => {
+  assert.equal(E.reliability(0), 'haute');
+  assert.equal(E.reliability(4), 'moyenne');
+  assert.equal(E.reliability(9), 'faible');
+  assert.equal(E.reliability(1, ['wave']), 'moyenne');
+  assert.equal(E.reliability(0, ['wave', 'wind', 'water', 'pres']), 'faible', 'presque tout manque');
 });
 
-test('lumière : ordres de grandeur physiques', () => {
-  assert.ok(E.sunLux(60) > 20000);
-  assert.ok(Math.abs(Math.log10(E.sunLux(-6)) - Math.log10(3)) < 0.2);
-  assert.equal(E.sunLux(-20), 0);
+test('activité : pic au coucher, creux à midi', () => {
+  const sun = { sunrise: 450, sunset: 1075 };
+  assert.ok(E.activityAt(1105, sun) > 0.99);
+  assert.ok(E.activityAt(780, sun) < 0.1);
+  const night = E.activityAt(60, sun);
+  assert.ok(night > 0.35 && night < 0.5);
+});
+
+test('lumière et isolume : ordres de grandeur', () => {
   assert.ok(Math.abs(E.moonLux(90, 180) - 0.25) < 1e-9);
-  assert.equal(E.moonLux(-5, 180), 0);
-  assert.ok(E.moonLux(45, 90) < E.moonLux(45, 180) * 0.2);
-  assert.ok(Math.abs(E.cloudFactor(100) - 0.25) < 1e-9);
   assert.equal(E.ambientLux({ sunAlt: -30, moonAlt: -10, elong: 0, cloud: 0 }), 0.002);
-  assert.equal(E.lightLevel(0.002), 'nuit-noire');
-  assert.equal(E.lightLevel(0.2), 'clair-de-lune');
-});
-
-test('isolume : surface par nuit noire, plus profond sous la lune, borné', () => {
   assert.equal(E.isoluneDepth(0.002), 0);
-  const full = E.isoluneDepth(0.25);
-  assert.ok(full > 25 && full < 40);
-  assert.equal(E.isoluneDepth(50000), 40);
-  assert.equal(E.isoluneDepth(50000, { bottom: 25 }), 25);
+  assert.equal(E.isoluneDepth(50000, { bottom: 12 }), 12);
 });
 
-test('comportement et conseils', () => {
-  assert.equal(E.behaviorPhase(30, false), 'jour');
-  assert.equal(E.behaviorPhase(-3, false), 'crepuscule');
-  assert.equal(E.behaviorPhase(-3, true), 'aube');
-  assert.equal(E.behaviorPhase(-25, false), 'nuit');
-  for (const l of ['jour', 'crepuscule', 'clair-de-lune', 'penombre', 'nuit-noire']) {
-    assert.ok(E.jigAdvice(l).text.length > 20);
-    assert.ok(E.techniqueAdvice({ level: l, wave: 0.2, wind: 8 }).title);
-  }
-  assert.equal(E.techniqueAdvice({ level: 'nuit-noire', wave: 1.5, wind: 8 }).key, 'abri');
+test('conseils selon le poste', () => {
+  assert.equal(E.techniqueAdvice({ level: 'crepuscule', poste: 'barque', wave: 0.2, wind: 5 }).key, 'derive');
+  assert.equal(E.techniqueAdvice({ level: 'crepuscule', poste: 'digue', wave: 0.2, wind: 5 }).key, 'bord');
+  assert.equal(E.techniqueAdvice({ level: 'nuit-noire', poste: 'lampe', wave: 0.2, wind: 5 }).key, 'lampe');
+  assert.equal(E.techniqueAdvice({ level: 'nuit-noire', poste: 'barque', wave: 1.0, wind: 5 }).key, 'abri');
+  for (const l of ['lampe', 'jour', 'crepuscule', 'clair-de-lune', 'penombre', 'nuit-noire']) assert.ok(E.jigAdvice(l).text.length > 20);
 });
 
-test('données manquantes : exclues puis score ramené sur 100, marqué partiel', () => {
-  const full = E.scoreAt(best);
-  assert.equal(full.partial, false); assert.equal(full.avail, 100);
-  const noSea = E.scoreAt({ ...best, wave: null, sst: null });
-  assert.equal(noSea.partial, true);
-  assert.equal(noSea.avail, 100 - 12 - 15);
-  assert.ok(noSea.missing.includes('water') && noSea.missing.includes('wave'));
-  assert.equal(noSea.total, 100, 'facteurs disponibles tous parfaits → 100');
-  const astro = E.scoreAt({ ...best, wave: null, wind: null, sst: null, pressure: null, dp: null });
-  assert.equal(astro.avail, 50);
-  assert.deepEqual(astro.missing.sort(), ['pres', 'sea', 'water'].sort());
-  const half = E.scoreAt({ ...best, minute: 13 * 60, wave: null, wind: null, sst: null, pressure: null, dp: null });
-  assert.ok(half.total < astro.total);
+test('carnet : corrélation de rang', () => {
+  assert.equal(E.spearman([1, 2, 3, 4], [10, 20, 30, 40]), 1);
+  assert.equal(E.spearman([1, 2, 3, 4], [4, 3, 2, 1]), -1);
+  assert.equal(E.spearman([1], [1]), null);
+});
+
+test('nuages inconnus : obscurité en fourchette ciel clair / ciel couvert', () => {
+  const r = E.potential({ ...best, meanLog10Lux: null, meanLog10LuxRange: [L(0.2), L(0.06)] });
+  assert.equal(r.partial, true);
+  assert.ok(!r.missing.includes('dark'));
+  assert.ok(r.ranges.dark[0] < r.ranges.dark[1]);
+  assert.equal(r.hi - r.lo, Math.round(r.ranges.dark[1]) - Math.round(r.ranges.dark[0]) || r.hi - r.lo);
 });

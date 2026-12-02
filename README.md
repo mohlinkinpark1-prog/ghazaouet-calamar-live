@@ -4,24 +4,23 @@ Application web de prévision de pêche au **calamar (*Loligo vulgaris*)** pour 
 
 > v4 = reconstruction complète : nouveau score, nouveau scoremètre « Sonar », module science & comportement, corrections du fuseau horaire et des sources.
 
-## Ce que fait l'app
+## Ce que fait l'app (v5 « Échosondeur »)
 
-- **Indice Calamar v4 /100** évalué sur un instant précis (maintenant, ou le créneau du coucher) :
-  moment de la journée 20 · lune 20 · mer (houle + vent) 25 · eau 15 · pression 10 · saison 10,
-  avec un **garde-fou sécurité** (orage, vent > 40 km/h, rafales > 65 km/h, houle ≥ 2 m → score plafonné à 15).
-- **Scoremètre « Sonar »** : un arc empilé montre la contribution de chaque facteur ; l'anneau intérieur montre ce qu'il reste à gagner. Bascule *Maintenant / Ce soir au coucher*.
-- **Le calamar en ce moment** : phase de comportement (jour / crépuscule / nuit / aube), lumière ambiante en lux (soleil + lune + nuages), profondeur probable (hypothèse de l'isolume) dessinée dans une colonne d'eau, conseils de turlutte (contraste, vision monochrome) et de technique.
-- **Courbe 24 h** activité + lumière (log), levers/couchers soleil et lune, solunaire pour information.
-- **14 soirs** : score au créneau du coucher avec la météo et la mer prévues à cette heure (données horaires).
-- **Lune & calendrier** mensuel (potentiel * au-delà des prévisions).
-- **Science** : 9 fiches (vision, rythme, lune, lumière, régime, eau, cycle de vie, pontes, vent) + tableau « ce que disent vraiment les études » avec niveau de preuve.
-- **Guide de terrain** et **méthode** complète (formules, limites).
+- **Potentiel du soir /100**, calculé sur la fenêtre de pêche (coucher → +3 h 30) pour comparer les soirs :
+  obscurité réelle 25 · houle 15 · vent 15 · saison (a priori) 15 · eau 10 · pression 10 · pluie 48 h 10.
+- **Activité maintenant (%)** : rythme jour/nuit du calamar (pic 30 min après le coucher), séparé du potentiel.
+- **Poste** digue / barque / sous lampe : seuils de mer, sécurité, profondeurs et poids de l'obscurité adaptés.
+- **Données manquantes = fourchette** (jamais de valeur inventée), **fiabilité** affichée (horizon + données).
+- **Échogramme estimé** de la soirée : profondeur et activité du calamar (modèle), lune et coucher.
+- **Le calamar en ce moment** : lumière calculée, phase de comportement, profondeur estimée, turlutte et technique.
+- **14 soirs**, **lune et calendrier** (soirs passés grisés), **carnet de pêche** local avec bilan et export CSV.
+- **3 modes** : sonar (nuit), jour, rouge (vision nocturne). **Hors connexion** : service worker. Vent en km/h ou nœuds. Fiche imprimable.
 
 ## Lancer
 
 ```bash
 python -m http.server 8901      # puis http://localhost:8901
-node --test tests/*.test.mjs     # tests (⚠ pas « node --test tests/ »)
+node --test tests/*.test.mjs     # 23 tests du moteur + astronomie (⚠ pas « node --test tests/ »)
 node tools/build-single.mjs      # régénère ghazaouet-calamar-live.html
 ```
 
@@ -40,12 +39,12 @@ node tools/build-single.mjs      # régénère ghazaouet-calamar-live.html
 
 | Donnée | Source principale | Secours 1 | Secours 2 |
 |---|---|---|---|
-| Vent, rafales, pression, nuages, ciel | Open-Meteo (ECMWF/ICON) | MET Norway (Institut météo norvégien) | NOAA GFS via PacIOOS ERDDAP (vent, pression) |
+| Vent, rafales, pression, nuages, pluie | Open-Meteo (ECMWF/ICON, avec 3 jours d'historique) | MET Norway (sans rafales) | NOAA GFS via PacIOOS ERDDAP (point en mer 35,5° N) |
 | Houle | Open-Meteo Marine | — (aucune autre source gratuite couvrant la Méditerranée) | — |
 | Température de l'eau | Open-Meteo Marine | Satellite NOAA Coral Reef Watch (observation quotidienne 5 km) | — |
 | Soleil, lune | Calcul astronomique local | — | — |
 
-**Aucune valeur inventée** : une donnée manquante est exclue du score, qui est ramené sur 100 à partir des facteurs mesurés et marqué « score partiel ». Sans connexion, l'app réutilise les dernières données réelles (≤ 24 h) en l'indiquant.
+**Aucune valeur inventée** : une donnée manquante transforme le potentiel en fourchette [connu, connu + maxima manquants]. Sans connexion, l'app réutilise les dernières données réelles (≤ 24 h) en l'indiquant.
 
 ## Limites
 

@@ -19,3 +19,16 @@ Scoremètre « Sonar », module comportement en direct (lumière en lux, isolume
 - Plus aucune valeur neutre par défaut : facteur manquant exclu, score ramené sur 100, mention « score partiel ».
 - Calendrier : hors prévisions, potentiel lune + saison en pointillé (*).
 - Tendance de pression : passé réel, sinon tendance prévue des 3 h suivantes.
+
+## v5.0 — « Échosondeur »
+Moteur
+- Potentiel du soir (fenêtre coucher → +3 h 30) séparé de l'activité instantanée : le moment ne gonfle plus chaque soir de 20 pts.
+- Obscurité calculée sur la lumière réelle (lune levée ou non, phase, nuages) au lieu de la seule phase.
+- Eau jugée sur la zone 13–20 °C et l'écart à la normale mensuelle de Ghazaouet (fin du double comptage avec la saison).
+- Pression relative (tendance 3 h + écart à 3 jours), pluie 48 h (nouveau), saison marquée a priori.
+- Données manquantes → fourchette (plus de score gonflé) ; fiabilité selon horizon et données.
+- Sécurité, seuils de mer et profondeurs selon le poste (digue / barque / sous lampe).
+Données
+- Point NOAA GFS déplacé en mer (35,5° N) ; rafales absentes signalées ; dernières données conservées si une source tombe ; historique Open-Meteo 3 jours.
+Interface
+- Thème « Échosondeur » : sonar, jour, rouge (vision nocturne) ; échogramme estimé ; un seul « ce soir » ; soirs passés grisés ; nœuds ; fiche imprimable ; carnet de pêche ; hors connexion.

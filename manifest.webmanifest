@@ -1,14 +1,24 @@
 {
   "name": "Ghazaouet Calamar Live",
   "short_name": "Calamar Live",
-  "description": "Indice Calamar v4 au port de Ghazaouet : score en direct, lumière nocturne, comportement de Loligo vulgaris, prévisions 14 soirs.",
+  "description": "Calamar Live v5 au port de Ghazaouet : potentiel du soir à partir de données réelles, activité, profondeur estimée, prévisions 14 soirs, carnet de pêche.",
   "lang": "fr",
   "start_url": "./index.html",
   "display": "standalone",
-  "background_color": "#060E13",
-  "theme_color": "#060E13",
+  "background_color": "#020805",
+  "theme_color": "#020805",
   "icons": [
-    { "src": "assets/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
-    { "src": "assets/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+    {
+      "src": "assets/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
   ]
 }
