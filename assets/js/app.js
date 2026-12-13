@@ -8,13 +8,35 @@
 'use strict';
 
 const CONFIG = { lat: 35.096, lon: -1.860, tz: 'Africa/Algiers', refreshMs: 10 * 60 * 1000 };
-const Q = 'latitude=35.096&longitude=-1.860&timezone=Africa%2FAlgiers';
-const METEO_URL = days => `https://api.open-meteo.com/v1/forecast?${Q}`
+/* Points de pêche de la wilaya de Tlemcen (positions approximatives : carte
+   schématique, météo interpolée par Open-Meteo sur une grille de ~10 km).
+   Le point actif fournit les coordonnées météo/marine et astronomiques. */
+const POINTS = [
+  { id: 'ghazaouet', short: 'Ghazaouet', name: 'Port de Ghazaouet', top: 'GHAZAOUET · الغزوات',
+    lat: 35.096, lon: -1.860, rank: 1, stars: 3,
+    tag: 'Digue & jetée éclairées · 30–80 m en barque',
+    note: 'Le plus complet : lamparo à pied sur la jetée ouest, accès barque aux fonds de 30–80 m.' },
+  { id: 'honaine', short: 'Honaïne', name: 'Baie de Honaïne', top: 'HONAÏNE · هنين',
+    lat: 35.17, lon: -1.66, rank: 2, stars: 3,
+    tag: 'Baie abritée · fonds sableux 15–40 m',
+    note: 'Abritée de la houle d’ouest, eau claire sur sable : très bonne en barque ou du bord par mer calme.' },
+  { id: 'large', short: 'Large', name: 'Large de Ghazaouet', top: 'LARGE DU PORT · 30–80 M',
+    lat: 35.15, lon: -1.95, rank: 3, stars: 2,
+    tag: 'Cassure 30 → 80 m · dérive sur chasses',
+    note: 'Le secteur des gros sujets d’automne–hiver, en barque, dérive lente la nuit.' },
+  { id: 'marsa', short: 'Marsa', name: 'Marsa Ben M’Hidi', top: 'MARSA BEN M’HIDI · مرسى بن مهيدي',
+    lat: 35.09, lon: -2.12, rank: 4, stars: 2,
+    tag: 'Frontière ouest · spot historique',
+    note: 'Secteur historique près de la frontière : vérifiez les zones autorisées et la réglementation locale.' },
+];
+const PT = () => POINTS.find(p => p.id === state.point) || POINTS[0];
+const Q = () => `latitude=${PT().lat}&longitude=${PT().lon}&timezone=Africa%2FAlgiers`;
+const METEO_URL = days => `https://api.open-meteo.com/v1/forecast?${Q()}`
   + '&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,pressure_msl,wind_speed_10m,wind_direction_10m,wind_gusts_10m,cloud_cover'
   + '&hourly=temperature_2m,pressure_msl,wind_speed_10m,wind_direction_10m,wind_gusts_10m,cloud_cover,weather_code,precipitation'
   + '&daily=weather_code,sunrise,sunset'
   + `&past_days=3&forecast_days=${days}`;
-const MARINE_URL = days => `https://marine-api.open-meteo.com/v1/marine?${Q}`
+const MARINE_URL = days => `https://marine-api.open-meteo.com/v1/marine?${Q()}`
   + '&current=wave_height,wave_direction,wave_period,swell_wave_height,sea_surface_temperature'
   + '&hourly=wave_height,sea_surface_temperature&daily=wave_height_max'
   + `&past_days=1&forecast_days=${days}`;
@@ -47,6 +69,7 @@ const THEME_META = { sonar: '#020805', jour: '#EDF2EE', rouge: '#000000' };
 const THEME_NAME = { sonar: 'sonar (nuit)', jour: 'jour', rouge: 'vision nocturne rouge' };
 
 const state = {
+  point: 'ghazaouet', loading: false,
   wx: null, sea: null, sstObs: null, lastUpdate: null, stale: false,
   poste: 'digue', theme: 'sonar', unit: 'kmh', selected: null, calCursor: null,
 };
@@ -238,8 +261,10 @@ function pressureTrend(t, pNow) {
   return next != null ? next - p : null;
 }
 
-function readCache() { return store.get('gcl-cache-v5', null); }
+const cacheKey = () => 'gcl-cache-v5:' + state.point;
+function readCache() { return store.get(cacheKey(), null); }
 async function loadData(force = false) {
+  const pointId = state.point;
   const c = readCache();
   if (!force && c && Date.now() - c.ts < CONFIG.refreshMs && (c.wx || c.sea)) {
     Object.assign(state, { wx: c.wx, sea: c.sea, sstObs: c.sstObs, lastUpdate: c.ts, stale: false }); return;
@@ -251,6 +276,7 @@ async function loadData(force = false) {
   };
   const [wx, sea] = await Promise.all([tryChain([wxOpenMeteo, wxMetNorway, wxGFS]), tryChain([seaOpenMeteo])]);
   const sstObs = sea?.current?.sst != null ? null : await tryChain([sstSatellite]);
+  if (state.point !== pointId) return; // secteur changé pendant le chargement : on ignore
   const fresh = Date.now();
   if (wx || sea || sstObs) {
     // Une source tombée ne fait pas perdre les dernières données réelles reçues (≤ 24 h).
@@ -258,7 +284,7 @@ async function loadData(force = false) {
     const next = { wx: keep(wx, c?.wx), sea: keep(sea, c?.sea), sstObs: sstObs || (sea ? null : keep(null, c?.sstObs)) };
     const usedOld = (!wx && next.wx) || (!sea && next.sea);
     Object.assign(state, next, { lastUpdate: fresh, stale: false, partialStale: usedOld ? c.ts : null });
-    store.set('gcl-cache-v5', { ts: fresh, wx: wx || next.wx, sea: sea || next.sea, sstObs: next.sstObs });
+    store.set(cacheKey(), { ts: fresh, wx: wx || next.wx, sea: sea || next.sea, sstObs: next.sstObs });
   } else if (c && fresh - c.ts < 24 * 3600e3) {
     Object.assign(state, { wx: c.wx, sea: c.sea, sstObs: c.sstObs, lastUpdate: c.ts, stale: true });
   } else {
@@ -811,6 +837,7 @@ const LIMITS = [
   'La Méditerranée a une marée &lt; 0,4 m : la marée n’est pas un facteur à Ghazaouet.',
 ];
 function renderStatic() {
+  renderSpots();
   $('#sciGrid').innerHTML = SCIENCE.map(s => `<article class="panel sci"><h3><svg class="ic"><use href="#${s.ic}"/></svg>${s.h}</h3><p>${s.p}</p><div class="field">${s.f}</div><span class="src">${s.s}</span></article>`).join('');
   $('#studies').innerHTML = '<thead><tr><th>Étude</th><th>Terrain</th><th>Résultat</th><th>Dans l’app</th><th>Niveau</th></tr></thead><tbody>'
     + STUDIES.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td><td><span class="lvl lvl-${r[4]}">${{ a: 'Solide', b: 'Partiel', c: 'Non validé' }[r[4]]}</span></td></tr>`).join('') + '</tbody>';
@@ -825,7 +852,7 @@ function renderStatic() {
 function renderAll() {
   renderDataStatus();
   const now = new Date();
-  $('#lastUpdate').textContent = state.lastUpdate ? 'MAJ ' + fmtTime(new Date(state.lastUpdate)) : 'hors ligne';
+  $('#lastUpdate').textContent = state.loading ? 'chargement…' : state.lastUpdate ? 'MAJ ' + fmtTime(new Date(state.lastUpdate)) : 'hors ligne';
   const live = liveCtx(now);
   renderTonight(now, live);
   renderLive(live);
@@ -882,10 +909,56 @@ function setUnit(u) {
   store.set('gcl-unit', state.unit);
   $$('#unitSeg .seg-btn').forEach(b => b.classList.toggle('is-active', b.dataset.unit === state.unit));
 }
+/* ─────────── Points de pêche (wilaya de Tlemcen) ─────────── */
+function syncPoint() {
+  const p = PT();
+  CONFIG.lat = p.lat; CONFIG.lon = p.lon;
+  $$('.pt-btn').forEach(b => {
+    const on = b.dataset.point === p.id;
+    b.classList.toggle('is-active', on);
+    b.setAttribute('aria-pressed', String(on));
+  });
+  $$('.spot-line').forEach(b => {
+    const on = b.dataset.point === p.id;
+    b.classList.toggle('is-active', on);
+    b.setAttribute('aria-pressed', String(on));
+  });
+  $$('.sp-mark').forEach(g => g.classList.toggle('is-active', g.dataset.mark === p.id));
+  const pn = $('#placeName'); if (pn) pn.textContent = p.top;
+  const cap = $('#mapCaption'); if (cap) cap.textContent = `${p.name} — ${p.tag}`;
+}
+function selectPoint(id) {
+  if (!POINTS.some(p => p.id === id) || id === state.point) return;
+  state.point = id;
+  store.set('gcl-point', id);
+  state.selected = null;
+  state.loading = true;
+  syncPoint();
+  renderAll();
+  refreshAll(false).finally(() => { state.loading = false; renderAll(); });
+}
+function renderSpots() {
+  const bar = $('#pointBar');
+  if (bar) bar.innerHTML = POINTS.map(p => `<button class="pt-btn" data-point="${p.id}" aria-pressed="false">${p.short}</button>`).join('');
+  const rank = $('#spotRank');
+  if (rank) rank.innerHTML = POINTS.slice().sort((a, b) => a.rank - b.rank).map(p => `
+    <li><button class="spot-line" data-point="${p.id}" aria-pressed="false">
+      <span class="spot-num">${p.rank}</span>
+      <span class="spot-body"><strong>${esc(p.name)}</strong><small>${esc(p.tag)}</small><em>${esc(p.note)}</em></span>
+      <span class="spot-stars" aria-label="${p.stars} sur 3">${'★'.repeat(p.stars)}${'☆'.repeat(3 - p.stars)}</span>
+    </button></li>`).join('');
+}
+
 function init() {
   applyTheme(store.get('gcl-theme-v5', 'sonar'));
   setPoste(store.get('gcl-poste', 'digue'));
   setUnit(store.get('gcl-unit', 'kmh'));
+  const savedPoint = store.get('gcl-point', null);
+  if (savedPoint && POINTS.some(p => p.id === savedPoint)) state.point = savedPoint;
+  document.addEventListener('click', e => {
+    const el = e.target.closest?.('[data-point]');
+    if (el) selectPoint(el.dataset.point);
+  });
   $('#btnTheme').addEventListener('click', () => { applyTheme(THEMES[(THEMES.indexOf(state.theme) + 1) % THEMES.length]); renderAll(); });
   $('#btnRefresh').addEventListener('click', () => refreshAll(true));
   $('#btnPrint').addEventListener('click', () => window.print());
@@ -896,6 +969,7 @@ function init() {
   bindNav();
   bindLog();
   renderStatic();
+  syncPoint();
   renderLog();
   const tick = () => { $('#clock').textContent = fmtTime(new Date()); };
   tick(); setInterval(tick, 15000);
