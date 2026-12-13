@@ -11,7 +11,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/style.css?v=5.1.0">
+<link rel="stylesheet" href="assets/vendor/leaflet/leaflet.css">
+<link rel="stylesheet" href="assets/css/style.css?v=5.2.0">
 </head>
 <body>
 <a class="skip-link" href="#s-now">Aller au contenu</a>
@@ -108,53 +109,15 @@
     <article class="panel map-panel" id="carte">
       <div class="panel-head"><span class="kicker">LA CARTE DES SPOTS</span><span class="chip">wilaya de Tlemcen</span></div>
       <figure class="map-figure">
-        <svg class="spot-map" id="spotMap" viewBox="0 0 360 230" role="img" aria-label="Carte schématique de la côte de la wilaya de Tlemcen : Marsa Ben M’Hidi à l’ouest près de la frontière marocaine, le large de Ghazaouet, le port de Ghazaouet et la baie de Honaïne à l’est.">
-          <defs>
-            <pattern id="mapGridP" width="24" height="24" patternUnits="userSpaceOnUse"><path class="map-grid-line" d="M24 0H0v24"/></pattern>
-          </defs>
-          <rect class="map-sea" width="360" height="230"/>
-          <rect width="360" height="230" fill="url(#mapGridP)"/>
-          <g class="map-waves" aria-hidden="true">
-            <path d="M22 44q10-8 20 0t20 0 20 0"/>
-            <path d="M238 32q10-8 20 0t20 0 20 0"/>
-            <path d="M40 82q10-8 20 0t20 0"/>
-            <path d="M196 120q10-8 20 0t20 0 20 0"/>
-          </g>
-          <path class="map-land" d="M0 150 C30 148 50 158 78 156 C108 154 126 164 154 162 C184 160 204 172 234 170 C264 168 282 176 310 173 C330 171 346 175 360 173 L360 230 L0 230 Z"/>
-          <path class="map-coast" d="M0 150 C30 148 50 158 78 156 C108 154 126 164 154 162 C184 160 204 172 234 170 C264 168 282 176 310 173 C330 171 346 175 360 173"/>
-          <path class="map-road" d="M152 164 Q160 192 188 206"/>
-          <circle class="map-town-dot" cx="190" cy="208" r="2.4"/>
-          <text class="map-town" x="196" y="211">Tlemcen</text>
-          <line class="map-border" x1="26" y1="108" x2="26" y2="230"/>
-          <text class="map-country" x="7" y="124">MAROC</text>
-          <text class="map-country" x="33" y="124">ALGÉRIE</text>
-          <text class="map-sea-label" x="18" y="26">Mer Méditerranée</text>
-          <g class="map-compass" transform="translate(332 30)" aria-hidden="true">
-            <circle r="13"/>
-            <path d="M0 -9 3 2 0 0 -3 2Z"/>
-            <text y="-16" text-anchor="middle">N</text>
-          </g>
-          <g class="sp-mark" data-mark="marsa" transform="translate(58 155)">
-            <circle class="sp-halo" r="12"/><circle class="sp-dot" r="4.6"/>
-            <text class="sp-name" y="15" text-anchor="middle">Marsa Ben M’Hidi</text>
-          </g>
-          <g class="sp-mark" data-mark="large" transform="translate(150 98)">
-            <circle class="sp-halo" r="12"/><circle class="sp-dot" r="4.6"/>
-            <text class="sp-name" y="-10" text-anchor="middle">Large · 30–80 m</text>
-          </g>
-          <g class="sp-mark" data-mark="ghazaouet" transform="translate(150 161)">
-            <circle class="sp-halo" r="12"/><circle class="sp-dot" r="4.6"/>
-            <text class="sp-name" y="15" text-anchor="middle">Ghazaouet</text>
-          </g>
-          <g class="sp-mark" data-mark="honaine" transform="translate(290 173)">
-            <circle class="sp-halo" r="12"/><circle class="sp-dot" r="4.6"/>
-            <text class="sp-name" y="15" text-anchor="middle">Honaïne</text>
-          </g>
-        </svg>
+        <div class="map-box" id="spotMap" role="application" aria-label="Carte interactive des secteurs de pêche au calamar de la wilaya de Tlemcen"></div>
+        <div class="map-actions">
+          <button class="btn-ghost" id="btnLocate" type="button"><svg class="ic"><use href="#i-pin"/></svg>Ma position</button>
+          <span class="muted small" id="locStatus" role="status"></span>
+        </div>
         <figcaption id="mapCaption">Port de Ghazaouet</figcaption>
       </figure>
       <ol class="spot-rank" id="spotRank"></ol>
-      <p class="muted small">Carte schématique (non à l’échelle) : positions approximatives des secteurs. Frontière marocaine à l’ouest, baie de Honaïne à l’est. Classement qualitatif (accès à pied, lampes, profondeurs, abri de houle) — pas une mesure de captures.</p>
+      <p class="muted small">Carte interactive OpenStreetMap. Les secteurs sont placés à leurs coordonnées publiées (Honaïne et Marsa Ben M’Hidi géocodées sur OpenStreetMap) ; « Large » est un secteur en mer, non un lieu précis. Classement qualitatif (accès à pied, lampes, profondeurs, abri de houle) — pas une mesure de captures.</p>
     </article>
   </section>
 
@@ -266,8 +229,9 @@
   <button class="dock-btn" data-nav="science"><svg class="ic"><use href="#i-lab"/></svg><span>Science</span></button>
 </nav>
 
-<script src="assets/js/engine.js?v=5.1.0"></script>
-<script src="assets/js/astro.js?v=5.1.0"></script>
-<script src="assets/js/app.js?v=5.1.0"></script>
+<script src="assets/vendor/leaflet/leaflet.js"></script>
+<script src="assets/js/engine.js?v=5.2.0"></script>
+<script src="assets/js/astro.js?v=5.2.0"></script>
+<script src="assets/js/app.js?v=5.2.0"></script>
 </body>
 </html>

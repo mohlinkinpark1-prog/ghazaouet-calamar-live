@@ -17,7 +17,7 @@ const POINTS = [
     tag: 'Digue & jetée éclairées · 30–80 m en barque',
     note: 'Le plus complet : lamparo à pied sur la jetée ouest, accès barque aux fonds de 30–80 m.' },
   { id: 'honaine', short: 'Honaïne', name: 'Baie de Honaïne', top: 'HONAÏNE · هنين',
-    lat: 35.17, lon: -1.66, rank: 2, stars: 3,
+    lat: 35.1783, lon: -1.6534, rank: 2, stars: 3,
     tag: 'Baie abritée · fonds sableux 15–40 m',
     note: 'Abritée de la houle d’ouest, eau claire sur sable : très bonne en barque ou du bord par mer calme.' },
   { id: 'large', short: 'Large', name: 'Large de Ghazaouet', top: 'LARGE DU PORT · 30–80 M',
@@ -25,7 +25,7 @@ const POINTS = [
     tag: 'Cassure 30 → 80 m · dérive sur chasses',
     note: 'Le secteur des gros sujets d’automne–hiver, en barque, dérive lente la nuit.' },
   { id: 'marsa', short: 'Marsa', name: 'Marsa Ben M’Hidi', top: 'MARSA BEN M’HIDI · مرسى بن مهيدي',
-    lat: 35.09, lon: -2.12, rank: 4, stars: 2,
+    lat: 35.0818, lon: -2.2044, rank: 4, stars: 2,
     tag: 'Frontière ouest · spot historique',
     note: 'Secteur historique près de la frontière : vérifiez les zones autorisées et la réglementation locale.' },
 ];
@@ -70,6 +70,7 @@ const THEME_NAME = { sonar: 'sonar (nuit)', jour: 'jour', rouge: 'vision nocturn
 
 const state = {
   point: 'ghazaouet', loading: false,
+  map: null, tileLayer: null, mapMarkers: {}, locLayer: null,
   wx: null, sea: null, sstObs: null, lastUpdate: null, stale: false,
   poste: 'digue', theme: 'sonar', unit: 'kmh', selected: null, calCursor: null,
 };
@@ -898,6 +899,7 @@ function applyTheme(t) {
   $('meta[name="theme-color"]').setAttribute('content', THEME_META[t]);
   $('#btnTheme').title = `Mode : ${THEME_NAME[t]}`;
   store.set('gcl-theme-v5', t);
+  if (state.tileLayer) state.tileLayer.setUrl(tileUrl());
 }
 function setPoste(p) {
   state.poste = E.posteOf(p);
@@ -924,6 +926,11 @@ function syncPoint() {
     b.setAttribute('aria-pressed', String(on));
   });
   $$('.sp-mark').forEach(g => g.classList.toggle('is-active', g.dataset.mark === p.id));
+  Object.keys(state.mapMarkers).forEach(id => {
+    const m = state.mapMarkers[id], el = m.getElement();
+    if (el) el.classList.toggle('is-active', id === p.id);
+    m.setZIndexOffset(id === p.id ? 500 : 0);
+  });
   const pn = $('#placeName'); if (pn) pn.textContent = p.top;
   const cap = $('#mapCaption'); if (cap) cap.textContent = `${p.name} — ${p.tag}`;
 }
@@ -934,11 +941,11 @@ function selectPoint(id) {
   state.selected = null;
   state.loading = true;
   syncPoint();
+  if (state.map) state.map.panTo([PT().lat, PT().lon], { animate: false });
   renderAll();
   refreshAll(false).finally(() => { state.loading = false; renderAll(); });
 }
-function renderSpots() {
-  const bar = $('#pointBar');
+function renderSpots() {  const bar = $('#pointBar');
   if (bar) bar.innerHTML = POINTS.map(p => `<button class="pt-btn" data-point="${p.id}" aria-pressed="false">${p.short}</button>`).join('');
   const rank = $('#spotRank');
   if (rank) rank.innerHTML = POINTS.slice().sort((a, b) => a.rank - b.rank).map(p => `
@@ -947,6 +954,53 @@ function renderSpots() {
       <span class="spot-body"><strong>${esc(p.name)}</strong><small>${esc(p.tag)}</small><em>${esc(p.note)}</em></span>
       <span class="spot-stars" aria-label="${p.stars} sur 3">${'★'.repeat(p.stars)}${'☆'.repeat(3 - p.stars)}</span>
     </button></li>`).join('');
+}
+
+/* ─────────── Carte interactive (Leaflet + OpenStreetMap) ─────────── */
+function tileUrl() {
+  return document.documentElement.dataset.theme === 'jour'
+    ? 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png'
+    : 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png';
+}
+function initMap() {
+  const el = $('#spotMap');
+  if (!el || typeof L === 'undefined') return;
+  const map = L.map(el, { scrollWheelZoom: false }).setView([PT().lat, PT().lon], 11);
+  state.map = map;
+  state.tileLayer = L.tileLayer(tileUrl(), { maxZoom: 17, attribution: '&copy; OpenStreetMap · &copy; CARTO' }).addTo(map);
+  POINTS.forEach(p => {
+    const icon = L.divIcon({
+      className: 'mp-wrap',
+      html: `<span class="mp-pin"></span><span class="mp-lbl">${esc(p.short)}</span>`,
+      iconSize: [0, 0],
+    });
+    const m = L.marker([p.lat, p.lon], { icon, title: p.name }).addTo(map);
+    m.bindPopup(`<strong>${esc(p.name)}</strong><br><span>${esc(p.tag)}</span><br><button type="button" class="mp-go" data-point="${p.id}">Pêcher ici</button>`);
+    state.mapMarkers[p.id] = m;
+  });
+  map.on('popupopen', e => {
+    const b = e.popup.getElement()?.querySelector('[data-point]');
+    if (b) b.addEventListener('click', () => { selectPoint(b.dataset.point); map.closePopup(); });
+  });
+  $('#btnLocate')?.addEventListener('click', locateMe);
+  setTimeout(() => map.invalidateSize(), 300);
+}
+function locateMe() {
+  const st = $('#locStatus');
+  if (!navigator.geolocation) { if (st) st.textContent = 'Géolocalisation non disponible sur cet appareil.'; return; }
+  if (st) st.textContent = 'Recherche de votre position…';
+  navigator.geolocation.getCurrentPosition(pos => {
+    const { latitude, longitude, accuracy } = pos.coords;
+    if (state.locLayer) state.map.removeLayer(state.locLayer);
+    state.locLayer = L.layerGroup([
+      L.circle([latitude, longitude], { radius: accuracy, color: '#3DFF9A', weight: 1, fillOpacity: .08 }),
+      L.marker([latitude, longitude], { icon: L.divIcon({ className: 'mp-me', html: '<span></span>', iconSize: [18, 18], iconAnchor: [9, 9] }) }),
+    ]).addTo(state.map);
+    state.map.setView([latitude, longitude], 12);
+    if (st) st.textContent = `Vous êtes ici (précision ≈ ${Math.round(accuracy)} m).`;
+  }, err => {
+    if (st) st.textContent = err.code === 1 ? 'Autorisation refusée : activez la localisation pour ce site.' : 'Position indisponible pour le moment.';
+  }, { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 });
 }
 
 function init() {
@@ -970,6 +1024,7 @@ function init() {
   bindLog();
   renderStatic();
   syncPoint();
+  initMap();
   renderLog();
   const tick = () => { $('#clock').textContent = fmtTime(new Date()); };
   tick(); setInterval(tick, 15000);

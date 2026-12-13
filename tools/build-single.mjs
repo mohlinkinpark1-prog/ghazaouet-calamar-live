@@ -9,6 +9,8 @@ const icon = 'data:image/svg+xml;utf8,' + encodeURIComponent(read('assets/icon.s
   .replace(/'/g, '%27').replace(/\(/g, '%28').replace(/\)/g, '%29');
 
 let html = read('index.html');
+html = html.replace(/<link rel="stylesheet" href="assets\/vendor\/leaflet\/leaflet\.css">/, () => `<style>\n${read('assets/vendor/leaflet/leaflet.css')}\n</style>`);
+html = html.replace(/<script src="assets\/vendor\/leaflet\/leaflet\.js"><\/script>/, () => `<script>\n${read('assets/vendor/leaflet/leaflet.js')}\n</script>`);
 html = html.replace(/<link rel="stylesheet" href="assets\/css\/style\.css[^"]*">/, () => `<style>\n${read('assets/css/style.css')}\n</style>`);
 for (const f of ['engine', 'astro', 'app']) {
   html = html.replace(new RegExp(`<script src="assets/js/${f}\\.js[^"]*"></script>`), () => `<script>\n${read(`assets/js/${f}.js`)}\n</script>`);
